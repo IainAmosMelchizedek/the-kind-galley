@@ -1,0 +1,59 @@
+name: Save this to the galley
+description: Submit a recipe from Iain's kitchen.
+title: "Save this to the galley: "
+body:
+  - type: markdown
+    attributes:
+      value: "Only the repository owner can authorize publication. Fill in what was actually cooked. To clarify missing details, edit this issue."
+  - type: input
+    id: recipe-title
+    attributes:
+      label: Recipe title
+  - type: input
+    id: yield
+    attributes:
+      label: Yield
+  - type: textarea
+    id: ingredients
+    attributes:
+      label: Ingredients
+      description: One ingredient with its quantity per line.
+  - type: textarea
+    id: directions
+    attributes:
+      label: Directions
+      description: One complete step per line, in order.
+  - type: checkboxes
+    id: collections
+    attributes:
+      label: Collections
+      options:
+        - label: Quiches
+        - label: Soups & Stews
+        - label: Indian-Inspired
+        - label: Pressure Cooker
+  - type: textarea
+    id: notes
+    attributes:
+      label: Kitchen notes
+      description: Include the basis for Indian-Inspired if selected.
+  - type: textarea
+    id: next-time
+    attributes:
+      label: Next time
+      description: Variations considered, not changes to what was cooked.
+  - type: input
+    id: image
+    attributes:
+      label: Photo path
+      description: Optional path to an existing real photo in the repository under /images/.
+  - type: input
+    id: image-alt
+    attributes:
+      label: Photo description
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Publication confirmation
+      options:
+        - label: These ingredients, quantities, and directions describe what I cooked and are complete.

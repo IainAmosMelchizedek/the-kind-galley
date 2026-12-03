@@ -1,0 +1,17 @@
+<ul class="recipe-list" data-recipe-list>
+  {% assign found = false %}
+  {% for recipe in site.recipes %}
+    {% if include.collection == nil or recipe.collections contains include.collection %}
+      {% assign found = true %}
+      <li data-recipe data-search="{{ recipe.title | append: ' ' | append: recipe.ingredients | escape | downcase }}">
+        <a class="recipe-card" href="{{ recipe.url | relative_url }}">
+          <span class="card-label">Recipe</span>
+          <span class="card-title">{{ recipe.title | escape }}</span>
+          <span class="card-meta">{{ recipe.yield | escape }}</span>
+        </a>
+      </li>
+    {% endif %}
+  {% endfor %}
+</ul>
+{% unless found %}<p>No recipes in this collection yet.</p>{% endunless %}
+<p class="search-empty" hidden>No matching recipes found.</p>

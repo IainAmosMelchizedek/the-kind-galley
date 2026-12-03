@@ -1,0 +1,25 @@
+title: The Kind Galley
+description: Vegetarian recipes from Iain’s kitchen.
+url: https://iainamosmelchizedek.github.io
+baseurl: /the-kind-galley
+author: Iain Melchizedek
+markdown: kramdown
+plugins:
+  - jekyll-sitemap
+collections:
+  recipes:
+    output: true
+defaults:
+  - scope:
+      path: ""
+      type: recipes
+    values:
+      layout: recipe
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - UPSTREAM-LICENSE
+  - scripts
+  - tests
+  - vendor

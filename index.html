@@ -1,0 +1,17 @@
+---
+layout: default
+---
+<section class="hero">
+  <p class="eyebrow">A collection for the table</p>
+  <h1>The Kind Galley</h1>
+  <p class="hero-subtitle">Vegetarian recipes from Iain’s kitchen.</p>
+  <a class="button" href="{{ '/recipes/' | relative_url }}">Explore the recipes</a>
+</section>
+<section class="section" aria-labelledby="browse">
+  <div class="section-heading"><div><p class="eyebrow">Find something good</p><h2 id="browse">Browse the galley</h2></div></div>
+  {% include collections.html %}
+</section>
+<section class="section" aria-labelledby="latest">
+  <div class="section-heading"><div><p class="eyebrow">From the kitchen</p><h2 id="latest">Recipes</h2></div><a href="{{ '/recipes/' | relative_url }}">View all recipes &rarr;</a></div>
+  {% include recipe-list.html %}
+</section>

@@ -1,0 +1,15 @@
+---
+layout: page
+title: Recipes
+permalink: /recipes/
+---
+<p class="intro">Browse by collection or search the recipes below.</p>
+{% include collections.html %}
+<section class="section" aria-labelledby="all-recipes">
+  <h2 id="all-recipes">All recipes</h2>
+  <div class="search-control" hidden>
+    <label for="recipe-search">Search recipes and ingredients</label>
+    <input id="recipe-search" type="search" autocomplete="off">
+  </div>
+  {% include recipe-list.html %}
+</section>

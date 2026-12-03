@@ -1,0 +1,50 @@
+---
+layout: default
+---
+<article class="recipe">
+  <header class="recipe-heading">
+    <p class="eyebrow">From Iain’s kitchen</p>
+    <h1>{{ page.title | escape }}</h1>
+    <p class="recipe-meta">By {{ site.author | escape }} <span aria-hidden="true"> / </span> {{ page.yield | escape }}</p>
+    {% if page.image %}<img class="recipe-image" src="{{ page.image | relative_url }}" alt="{{ page.image_alt | escape }}">{% endif %}
+  </header>
+  <div class="recipe-body">
+    <section aria-labelledby="ingredients">
+      <h2 id="ingredients">Ingredients</h2>
+      <ul class="ingredient-list">
+        {% for ingredient in page.ingredients %}<li>{{ ingredient | escape }}</li>{% endfor %}
+      </ul>
+    </section>
+    <section aria-labelledby="directions">
+      <h2 id="directions">Directions</h2>
+      <ol class="direction-list">
+        {% for direction in page.directions %}<li>{{ direction | escape }}</li>{% endfor %}
+      </ol>
+    </section>
+    {% if page.notes %}
+    <section class="kitchen-note" aria-labelledby="notes">
+      <h2 id="notes">Kitchen note</h2>
+      <p>{{ page.notes | escape }}</p>
+      {% if page.next_time %}<h3>Next time I’d&hellip;</h3><p>{{ page.next_time | escape }}</p>{% endif %}
+    </section>
+    {% elsif page.next_time %}
+    <section class="kitchen-note"><h2>Next time I’d&hellip;</h2><p>{{ page.next_time | escape }}</p></section>
+    {% endif %}
+  </div>
+  {% capture structured_data %}
+  {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    "name": {{ page.title | jsonify }},
+    "url": {{ page.url | absolute_url | jsonify }},
+    "author": {"@type": "Person", "name": {{ site.author | jsonify }}},
+    "recipeYield": {{ page.yield | jsonify }},
+    "recipeIngredient": {{ page.ingredients | jsonify }},
+    "recipeInstructions": [
+      {% for direction in page.directions %}{"@type": "HowToStep", "text": {{ direction | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}
+    ]{% if page.image %},
+    "image": {{ page.image | absolute_url | jsonify }}{% endif %}
+  }
+  {% endcapture %}
+  <script type="application/ld+json">{{ structured_data | replace: '</', '<\/' }}</script>
+</article>

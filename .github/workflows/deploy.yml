@@ -1,0 +1,125 @@
+name: Build and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+concurrency:
+  group: production-pages
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      publish: ${{ steps.recipe.outputs.publish }}
+      url: ${{ steps.recipe.outputs.url }}
+    steps:
+      - name: Check out production for an authorized recipe issue
+        if: >-
+          (github.event_name == 'issues' || github.event_name == 'issue_comment') &&
+          github.actor == github.repository_owner &&
+          github.event.issue.user.login == github.repository_owner &&
+          !github.event.issue.pull_request &&
+          startsWith(github.event.issue.title, 'Save this to the galley:')
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: recipe
+        name: Validate issue data
+        if: >-
+          (github.event_name == 'issues' || github.event_name == 'issue_comment') &&
+          github.actor == github.repository_owner &&
+          github.event.issue.user.login == github.repository_owner &&
+          !github.event.issue.pull_request &&
+          startsWith(github.event.issue.title, 'Save this to the galley:')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/issue_recipe.py
+      - name: Commit the recipe
+        if: steps.recipe.outputs.publish == 'true'
+        run: |
+          ruby scripts/validate_recipes.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _recipes/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish recipe from issue" -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
+            git push origin HEAD:main
+          fi
+  build:
+    needs: prepare
+    if: >-
+      needs.prepare.result == 'success' &&
+      ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+       github.ref == 'refs/heads/main' || needs.prepare.outputs.publish == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Validate recipes and build
+        run: |
+          bundle exec ruby scripts/validate_recipes.rb
+          bundle exec jekyll build
+          python3 -m unittest discover -s tests -v
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rendered-site
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  notify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rendered-site
+          path: _site
+      - name: Notify IndexNow
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/indexnow.py
+  announce:
+    if: needs.prepare.outputs.publish == 'true'
+    needs: [prepare, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Reply with the published URL
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RECIPE_URL: ${{ needs.prepare.outputs.url }}
+        run: |
+          gh api "repos/$REPOSITORY/issues/$ISSUE_NUMBER/comments" -f "body=Published: $RECIPE_URL"
