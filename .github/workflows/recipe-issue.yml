@@ -1,0 +1,45 @@
+name: Publish an authorized recipe issue
+on:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency:
+  group: recipe-issue-publication
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: >-
+      github.actor == github.repository_owner &&
+      github.event.issue.user.login == github.repository_owner &&
+      !github.event.issue.pull_request &&
+      startsWith(github.event.issue.title, 'Save this to the galley:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: recipe
+        name: Validate issue data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/issue_recipe.py
+      - name: Commit and dispatch production deployment
+        if: steps.recipe.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          ruby scripts/validate_recipes.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _recipes/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish recipe from issue" -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
+            git push origin HEAD:main
+          fi
+          gh workflow run deploy.yml --ref main -f "issue_number=$ISSUE_NUMBER"

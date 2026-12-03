@@ -3,68 +3,24 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  issues:
-    types: [opened, edited, reopened]
-  issue_comment:
-    types: [created]
+    inputs:
+      issue_number:
+        description: Recipe issue number, when dispatched by the issue workflow
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
   group: production-pages
   cancel-in-progress: false
 jobs:
-  prepare:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      issues: write
-    outputs:
-      publish: ${{ steps.recipe.outputs.publish }}
-      url: ${{ steps.recipe.outputs.url }}
-    steps:
-      - name: Check out production for an authorized recipe issue
-        if: >-
-          (github.event_name == 'issues' || github.event_name == 'issue_comment') &&
-          github.actor == github.repository_owner &&
-          github.event.issue.user.login == github.repository_owner &&
-          !github.event.issue.pull_request &&
-          startsWith(github.event.issue.title, 'Save this to the galley:')
-        uses: actions/checkout@v4
-        with:
-          ref: main
-      - id: recipe
-        name: Validate issue data
-        if: >-
-          (github.event_name == 'issues' || github.event_name == 'issue_comment') &&
-          github.actor == github.repository_owner &&
-          github.event.issue.user.login == github.repository_owner &&
-          !github.event.issue.pull_request &&
-          startsWith(github.event.issue.title, 'Save this to the galley:')
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/issue_recipe.py
-      - name: Commit the recipe
-        if: steps.recipe.outputs.publish == 'true'
-        run: |
-          ruby scripts/validate_recipes.rb
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add _recipes/
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish recipe from issue" -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
-            git push origin HEAD:main
-          fi
   build:
-    needs: prepare
-    if: >-
-      needs.prepare.result == 'success' &&
-      ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-       github.ref == 'refs/heads/main' || needs.prepare.outputs.publish == 'true')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          ref: ${{ github.sha }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
@@ -109,8 +65,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/indexnow.py
   announce:
-    if: needs.prepare.outputs.publish == 'true'
-    needs: [prepare, deploy]
+    if: github.event_name == 'workflow_dispatch' && inputs.issue_number != ''
+    needs: deploy
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -119,7 +75,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-          RECIPE_URL: ${{ needs.prepare.outputs.url }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
+          case "$ISSUE_NUMBER" in
+            ''|*[!0-9]*) echo "Invalid issue number"; exit 1 ;;
+          esac
+          RECIPE_URL="https://iainamosmelchizedek.github.io/the-kind-galley/recipes/galley-issue-$ISSUE_NUMBER/"
+          curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors "$RECIPE_URL" -o /dev/null
           gh api "repos/$REPOSITORY/issues/$ISSUE_NUMBER/comments" -f "body=Published: $RECIPE_URL"

@@ -53,11 +53,13 @@ Complete its fields and confirm that the quantities and steps describe what
 was actually cooked. The workflow treats the issue as data, not commands.
 An incomplete issue receives specific questions and is held; edit the issue to
 answer them, which triggers another attempt. The same issue always updates the
-same recipe and permalink. Once deployed, the workflow replies with the URL.
+same recipe and permalink. Once deployed and reachable, the workflow replies with
+the URL.
 Only owner-authored issues and owner-triggered events are processed. Use
 Indian-Inspired only when the kitchen notes support it. Optional photos must be
 real files already in `images/` and have a description. Bot commits do not
-trigger a second workflow; the issue-triggered workflow deploys its own commit.
+trigger a push workflow; the issue workflow explicitly dispatches deployment of
+the resulting production commit.
 
 The workflow and Pages setup require a repository setting or credential that
 permits Actions to write contents, issues, and Pages deployments.
