@@ -7,6 +7,14 @@ quantities or directions rather than inventing them. Use only supplied real
 photos. Keep each recipe's permalink stable and validate before committing to
 `main`. Do not add emoji to authored content.
 
+## Adding a recipe
+When the user gives a recipe to publish:
+1. Work from the latest main. Create one file in _recipes/ using docs/recipe-template.md and the conventions of existing recipes. Use the image the user names in images/, preserving its filename exactly. Add the recipe to any collection the user names. Omit fields the user did not supply. Preserve the user's title, ingredients and directions exactly.
+2. Run the existing build and regression checks.
+3. Stage only the new recipe file, its image if newly added, and any test files changed for it. Then print the output of `git diff --cached --name-only` and `git status --short` in your reply BEFORE requesting approval to commit.
+4. Commit with the message "Add <recipe title> recipe" (no attribution lines), push to main, then follow "Deploying after every push".
+5. Report: the live recipe link, its collection link(s), whether the image loads on the live page, the deploy run ID, the IndexNow status and the submitted URLs.
+
 ## Permanent Google Search Console verification
 
 Keep the original `google5462567198b330d1.html` file unchanged at the
