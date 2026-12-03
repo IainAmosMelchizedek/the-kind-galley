@@ -34,13 +34,14 @@ class Response:
 class LiveImageTests(unittest.TestCase):
     def test_build_discovers_all_recipe_and_profile_images(self):
         urls = module.image_urls()
-        self.assertEqual(len(urls), 6)
+        self.assertEqual(len(urls), 7)
         for name in ("cover.png",
                      "Vegetable Stew with Dill.png",
                      "portrait.png",
                      "roasted-sweet-potato-mushroom-goat-cheese-quiche.png",
                      "smoky-butternut-squash-soup.png",
-                     "zucchini-mushroom-feta-quiche.png"):
+                     "zucchini-mushroom-feta-quiche.png",
+                     "Steaming Golden Lentil Soup with Ginger.png"):
             self.assertIn(f"{module.ORIGIN}{module.BASE_PATH}images/{name.replace(' ', '%20')}", urls)
 
     def test_verify_requires_original_bytes_and_correct_content_type(self):

@@ -118,6 +118,8 @@ class SiteTests(unittest.TestCase):
             "smoky-butternut-squash-soup": "/images/smoky-butternut-squash-soup.png",
             "zucchini-mushroom-feta-quiche": "/images/zucchini-mushroom-feta-quiche.png",
             "sweet-potato-cauliflower-white-bean-stew": "/images/Vegetable Stew with Dill.png",
+            "creamy-ginger-red-lentil-soup-with-gala-apple":
+                "/images/Steaming Golden Lentil Soup with Ginger.png",
         }
         for slug, image in expected.items():
             document = Document(SITE / "recipes" / slug / "index.html")
@@ -207,6 +209,68 @@ class SiteTests(unittest.TestCase):
                 listing = Document(SITE / "collections" / collection_paths[name] / "index.html")
                 self.assertIn("/the-kind-galley" + permalink, listing.links)
 
+    def test_ginger_lentil_soup_is_published_everywhere_with_exact_content(self):
+        url = f"{BASE}/recipes/creamy-ginger-red-lentil-soup-with-gala-apple/"
+        ingredients = [
+            "1 tablespoon olive oil",
+            "2 medium carrots, chopped",
+            "1 small yellow onion, chopped",
+            "1 shallot, chopped",
+            "1 orange bell pepper, seeded and chopped",
+            "2 tablespoons fresh ginger, finely grated, divided",
+            "1 teaspoon curry powder",
+            "1 teaspoon ground turmeric",
+            "½ teaspoon ground cumin",
+            "4 cups vegetable broth",
+            "1 cup dry split red lentils, rinsed and drained",
+            "1 medium Gala apple, cored and chopped",
+            "½ to 1 cup unsweetened coconut milk, to taste",
+            "Salt to taste",
+            "Cooked jasmine rice, for serving",
+        ]
+        directions = [
+            "Set the Instant Pot to Sauté and warm the olive oil. Add the carrots and cook for 2–3 minutes, stirring occasionally. Add the onion, shallot, and orange bell pepper. Cook for another 3–4 minutes, until the onion softens.",
+            "Reserve 1 teaspoon of the grated ginger for the finish. Stir the remaining ginger, curry powder, turmeric, and cumin into the vegetables. Cook for about 30 seconds, until fragrant.",
+            "Press Cancel. Pour in a splash of vegetable broth and scrape up any browned bits from the bottom of the pot. Add the remaining broth, red lentils, and Gala apple. Stir, close the lid, and set the valve to Sealing.",
+            "Cook on High Pressure for 5 minutes, then let the pressure release naturally. Once the pressure indicator drops, open the lid.",
+            "Stir in ½ cup of coconut milk and purée with an immersion blender until smooth. Taste and add the reserved ginger a little at a time for a brighter ginger flavor. Blend in more coconut milk if you like, then season with salt.",
+            "Ladle the soup over a bed of warm jasmine rice, or serve it on its own.",
+        ]
+        recipe_path = SITE / "recipes" / "creamy-ginger-red-lentil-soup-with-gala-apple" / "index.html"
+        document = Document(recipe_path)
+        structured_data = json.loads(document.json)
+        self.assertEqual(document.title, "Creamy Ginger Red Lentil Soup with Gala Apple | The Kind Galley")
+        self.assertEqual(document.canonical, url)
+        self.assertEqual(document.lists["ingredient-list"], ingredients)
+        self.assertEqual(document.lists["direction-list"], directions)
+        self.assertEqual(structured_data["url"], url)
+        self.assertEqual(structured_data["name"], "Creamy Ginger Red Lentil Soup with Gala Apple")
+        self.assertEqual(structured_data["recipeIngredient"], ingredients)
+        self.assertEqual([step["text"] for step in structured_data["recipeInstructions"]], directions)
+        self.assertNotIn("recipeYield", structured_data)
+        self.assertEqual(
+            structured_data["image"],
+            f"{BASE}/images/Steaming%20Golden%20Lentil%20Soup%20with%20Ginger.png",
+        )
+        self.assertEqual(document.images[0]["src"],
+                         "/the-kind-galley/images/Steaming%20Golden%20Lentil%20Soup%20with%20Ginger.png")
+        sitemap = ET.parse(SITE / "sitemap.xml")
+        sitemap_urls = [
+            element.text
+            for element in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
+        ]
+        self.assertEqual(sitemap_urls.count(url), 1)
+
+        pressure_cooker = Document(SITE / "collections" / "pressure-cooker" / "index.html")
+        recipe_href = "/the-kind-galley/recipes/creamy-ginger-red-lentil-soup-with-gala-apple/"
+        self.assertTrue(any(
+            "Creamy Ginger Red Lentil Soup with Gala Apple" in text and href == recipe_href
+            for text, href in pressure_cooker.link_texts
+        ))
+        search_html = (SITE / "recipes" / "index.html").read_text()
+        self.assertIn('data-search="creamy ginger red lentil soup with gala apple', search_html)
+        self.assertIn(f'href="{recipe_href}"', search_html)
+
     def test_google_verification_and_searchable_recipe_pages(self):
         source = Path(GOOGLE_FILENAME).read_bytes()
         self.assertEqual(source, (SITE / GOOGLE_FILENAME).read_bytes())
@@ -221,12 +285,13 @@ class SiteTests(unittest.TestCase):
         self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), homepage_document.link_texts)
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
-        self.assertEqual(search_page.count('class="recipe-card"'), 4)
+        self.assertEqual(search_page.count('class="recipe-card"'), 5)
         search_html = html.unescape(search_page)
         for title in ("Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
                       "Smoky Butternut Squash Soup",
                       "Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill",
-                      "Zucchini, Mushroom, and Feta Quiche"):
+                      "Zucchini, Mushroom, and Feta Quiche",
+                      "Creamy Ginger Red Lentil Soup with Gala Apple"):
             self.assertIn(title, search_html)
         self.assertNotIn(GOOGLE_FILENAME, search_page)
 
