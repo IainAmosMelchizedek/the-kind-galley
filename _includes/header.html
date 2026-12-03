@@ -1,9 +1,14 @@
 <header class="site-header">
   <div class="container header-inner">
-    <a class="site-name" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+    <div class="brand">
+      <a class="site-name" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+      <p class="site-byline">Vegetarian recipes by <a href="{{ '/about-the-cook/' | relative_url }}">Iain Melchizedek</a></p>
+    </div>
     <nav aria-label="Main navigation">
       <a href="{{ '/' | relative_url }}">Home</a>
       <a href="{{ '/recipes/' | relative_url }}">Recipes</a>
+      <a href="{{ '/about-the-cook/' | relative_url }}">About the Cook</a>
+      <a href="{{ '/recipe-site-setup/' | relative_url }}">Recipe Site Setup</a>
     </nav>
   </div>
 </header>

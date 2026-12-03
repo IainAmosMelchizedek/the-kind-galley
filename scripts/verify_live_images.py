@@ -1,4 +1,4 @@
-"""Verify deployed recipe images match their built files."""
+"""Verify deployed recipe and profile images match their built files."""
 
 import hashlib
 import json
@@ -6,7 +6,7 @@ import mimetypes
 from pathlib import Path
 import time
 from urllib.error import URLError
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -17,14 +17,19 @@ SITE = Path("_site")
 
 
 class RecipeData(HTMLParser):
-    """Extract Recipe JSON-LD from one rendered HTML document."""
+    """Extract image references and structured data from one rendered page."""
 
     def __init__(self):
         super().__init__()
         self.in_json = False
         self.json = ""
+        self.images = []
 
     def handle_starttag(self, tag, attrs):
+        if tag == "img":
+            image = dict(attrs).get("src")
+            if image:
+                self.images.append(image)
         if tag == "script" and dict(attrs).get("type") == "application/ld+json":
             self.in_json = True
 
@@ -38,7 +43,7 @@ class RecipeData(HTMLParser):
 
 
 def image_urls():
-    """Yield distinct image URLs referenced by rendered recipe JSON-LD."""
+    """Collect image URLs from rendered cards and recipe or profile structured data."""
     namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
     root = ET.parse(SITE / "sitemap.xml").getroot()
     urls = set()
@@ -50,10 +55,17 @@ def image_urls():
         local_page = SITE / page_url[len(prefix):] / "index.html"
         document = RecipeData()
         document.feed(local_page.read_text(encoding="utf-8"))
+        for image in document.images:
+            if image.startswith(BASE_PATH):
+                urls.add(ORIGIN + image.replace(" ", "%20"))
         if document.json:
-            recipe = json.loads(document.json)
-            if recipe.get("@type") == "Recipe" and recipe.get("image"):
-                urls.add(recipe["image"])
+            structured_data = json.loads(document.json)
+            if structured_data.get("@type") == "Recipe" and structured_data.get("image"):
+                urls.add(structured_data["image"])
+            if structured_data.get("@type") == "ProfilePage":
+                image = structured_data.get("mainEntity", {}).get("image")
+                if image:
+                    urls.add(image)
     return sorted(urls)
 
 
@@ -62,7 +74,7 @@ def verify_image(url):
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.netloc != urlparse(ORIGIN).netloc or not parsed.path.startswith(BASE_PATH + "images/"):
         raise ValueError(f"Image URL outside the production image directory: {url}")
-    path = SITE / parsed.path.removeprefix(BASE_PATH)
+    path = SITE / unquote(urlparse(url).path.removeprefix(BASE_PATH))
     expected_hash = hashlib.sha256(path.read_bytes()).digest()
     expected_type, _ = mimetypes.guess_type(path.name)
     if not expected_type or not expected_type.startswith("image/"):

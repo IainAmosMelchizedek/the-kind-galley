@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from urllib.parse import unquote
 
 spec = importlib.util.spec_from_file_location("verify_live_images", Path("scripts/verify_live_images.py"))
 module = importlib.util.module_from_spec(spec)
@@ -31,16 +32,19 @@ class Response:
 
 
 class LiveImageTests(unittest.TestCase):
-    def test_build_discovers_all_three_recipe_images(self):
+    def test_build_discovers_all_recipe_and_profile_images(self):
         urls = module.image_urls()
-        for name in ("roasted-sweet-potato-mushroom-goat-cheese-quiche.png",
+        self.assertEqual(len(urls), 5)
+        for name in ("Vegetable Stew with Dill.png",
+                     "portrait.png",
+                     "roasted-sweet-potato-mushroom-goat-cheese-quiche.png",
                      "smoky-butternut-squash-soup.png",
                      "zucchini-mushroom-feta-quiche.png"):
-            self.assertIn(f"{module.ORIGIN}{module.BASE_PATH}images/{name}", urls)
+            self.assertIn(f"{module.ORIGIN}{module.BASE_PATH}images/{name.replace(' ', '%20')}", urls)
 
     def test_verify_requires_original_bytes_and_correct_content_type(self):
         url = module.image_urls()[0]
-        content = (module.SITE / url.split(module.BASE_PATH, 1)[1]).read_bytes()
+        content = (module.SITE / unquote(url.split(module.BASE_PATH, 1)[1])).read_bytes()
         with patch.object(module, "urlopen", return_value=Response(content, "image/png")):
             module.verify_image(url)
         for body, content_type in ((b"incorrect", "image/png"), (content, "image/webp")):

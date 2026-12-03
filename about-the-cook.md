@@ -2,6 +2,10 @@
 layout: page
 title: About the Cook
 permalink: /about-the-cook/
+html_title: About Iain Melchizedek | The Kind Galley
+portrait: /images/portrait.png
+portrait_alt: Iain Melchizedek holding a small dog.
+profile_schema: true
 ---
 
 I am Iain Melchizedek. I eat vegetarian meals. The distinction between what I do and who I am is intentional.
@@ -17,3 +21,5 @@ The Kind Galley emerged from necessity, curiosity, experimentation, and the occa
 These are the meals I make, enjoy, and consider worth sharing. No dietary allegiance, philosophical conversion, or declaration of identity is required.
 
 An appetite will suffice.
+
+I also publish [LivedHistory](https://livedhistory.org/), where I share *koans, short stories, and creative pieces drawn from real encounters and lived experience*.

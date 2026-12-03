@@ -21,7 +21,10 @@ a:focus-visible, input:focus-visible { outline: .2rem solid var(--copper); outli
 .skip-link:focus { top: 1rem; }
 .site-header { background: var(--navy); color: var(--cream); }
 .header-inner, .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.25rem; }
+.brand { min-width: 0; }
 .site-name, .footer-name { font-family: Georgia, serif; font-size: 1.5rem; font-weight: 700; text-decoration: none; }
+.site-byline { margin: 0; font-size: .9rem; }
+.site-byline a { font-weight: 700; }
 nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 main { min-height: 55vh; padding-bottom: 5rem; }
 h1, h2, h3, p { margin-top: 0; }
@@ -38,6 +41,7 @@ h3 { font-size: 1.3rem; }
 .section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
 .page-heading, .recipe-heading { padding-top: clamp(3rem, 8vw, 6rem); }
 .page-heading h1, .recipe-heading h1 { max-width: 18ch; }
+.profile-portrait { display: block; width: auto; height: auto; max-width: 100%; max-height: min(65svh, 42rem); object-fit: contain; object-position: center; margin-block: 1.5rem; }
 .intro { font-size: 1.2rem; }
 .collection-grid, .recipe-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .collection-grid a { display: flex; justify-content: space-between; gap: 1rem; background: var(--sea-glass); padding: 1.3rem; text-decoration: none; font-weight: 700; }

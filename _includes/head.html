@@ -1,7 +1,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.title %}{{ page.title | escape }} | {% endif %}{{ site.title | escape }}</title>
+  <title>{% if page.html_title %}{{ page.html_title | escape }}{% elsif page.title %}{{ page.title | escape }} | {% endif %}{% unless page.html_title %}{{ site.title | escape }}{% endunless %}</title>
   <meta name="description" content="{{ site.description | escape }}">
   {% if page.url == '/' %}<meta name="google-site-verification" content="zaZms79SdYBxMzrCkqqgAqxLsBOt6brNUbDQh0c5QlU" />{% endif %}
   <link rel="canonical" href="{{ page.url | absolute_url }}">

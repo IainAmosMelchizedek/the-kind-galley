@@ -4,5 +4,22 @@ layout: default
 <header class="page-heading">
   <p class="eyebrow">The Kind Galley</p>
   <h1>{{ page.title | escape }}</h1>
+  {% if page.portrait %}<img class="profile-portrait" src="{{ page.portrait | relative_url | replace: ' ', '%20' }}" alt="{{ page.portrait_alt | escape }}">{% endif %}
 </header>
+{% if page.profile_schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "url": {{ page.url | absolute_url | jsonify }},
+  "mainEntity": {
+    "@type": "Person",
+    "@id": {{ page.url | append: '#person' | absolute_url | jsonify }},
+    "name": "Iain Melchizedek",
+    "url": {{ page.url | absolute_url | jsonify }},
+    "image": {{ page.portrait | absolute_url | replace: ' ', '%20' | jsonify }}
+  }
+}
+</script>
+{% endif %}
 {{ content }}

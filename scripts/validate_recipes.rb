@@ -48,7 +48,7 @@ Dir.glob("_recipes/*.md").sort.each do |path|
   end
   if recipe["image"]
     image = recipe["image"]
-    unless image.is_a?(String) && image.match?(%r{\A/images/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)\z}) && File.file?(image.delete_prefix("/"))
+    unless image.is_a?(String) && image.match?(%r{\A/images/[a-zA-Z0-9/ _-]+\.(?:jpg|jpeg|png|webp)\z}) && File.file?(image.delete_prefix("/"))
       errors << "#{path}: image must name an existing image under /images/"
     end
     errors << "#{path}: image_alt must describe the photo" unless recipe["image_alt"].is_a?(String) && !recipe["image_alt"].strip.empty?

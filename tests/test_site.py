@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import unittest
+from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
 SITE = Path("_site")
@@ -18,11 +19,15 @@ class Document(HTMLParser):
     def __init__(self, path):
         super().__init__()
         self.canonical = None
+        self.title = ""
+        self.in_title = False
         self.links = []
         self.images = []
         self.card_images = {}
         self.current_link = None
         self.link_texts = []
+        self.nav_links = {}
+        self.active_nav = None
         self.anchor_href = None
         self.anchor_text = ""
         self.json = ""
@@ -37,6 +42,11 @@ class Document(HTMLParser):
         attrs = dict(attrs)
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical = attrs.get("href")
+        if tag == "title":
+            self.in_title = True
+        if tag == "nav":
+            self.active_nav = attrs.get("aria-label", "")
+            self.nav_links.setdefault(self.active_nav, [])
         if tag == "a":
             self.links.append(attrs.get("href"))
             self.anchor_href = attrs.get("href")
@@ -56,10 +66,16 @@ class Document(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "script":
             self.in_json = False
+        if tag == "title":
+            self.in_title = False
         if tag == "a" and self.anchor_href is not None:
             self.link_texts.append((self.anchor_text.strip(), self.anchor_href))
+            if self.active_nav is not None:
+                self.nav_links[self.active_nav].append((self.anchor_text.strip(), self.anchor_href))
             self.anchor_href = None
             self.current_link = None
+        if tag == "nav":
+            self.active_nav = None
         if tag == "li" and self.item is not None:
             self.lists[self.list_name].append(self.item.strip())
             self.item = None
@@ -70,6 +86,8 @@ class Document(HTMLParser):
         if self.in_json:
             self.json += data
         else:
+            if self.in_title:
+                self.title += data
             self.text.append(data)
             if self.anchor_href is not None:
                 self.anchor_text += data
@@ -79,11 +97,17 @@ class Document(HTMLParser):
 
 class SiteTests(unittest.TestCase):
     def test_uploaded_photos_are_matched_to_the_correct_dishes(self):
-        for slug in ("roasted-sweet-potato-mushroom-goat-cheese-quiche",
-                     "smoky-butternut-squash-soup", "zucchini-mushroom-feta-quiche"):
+        expected = {
+            "roasted-sweet-potato-mushroom-goat-cheese-quiche":
+                "/images/roasted-sweet-potato-mushroom-goat-cheese-quiche.png",
+            "smoky-butternut-squash-soup": "/images/smoky-butternut-squash-soup.png",
+            "zucchini-mushroom-feta-quiche": "/images/zucchini-mushroom-feta-quiche.png",
+            "sweet-potato-cauliflower-white-bean-stew": "/images/Vegetable Stew with Dill.png",
+        }
+        for slug, image in expected.items():
             document = Document(SITE / "recipes" / slug / "index.html")
-            self.assertEqual(document.images[0]["src"], f"/the-kind-galley/images/{slug}.png")
-            self.assertEqual(json.loads(document.json)["image"], f"{BASE}/images/{slug}.png")
+            self.assertEqual(document.images[0]["src"], f"/the-kind-galley{quote(image, safe='/')}")
+            self.assertEqual(json.loads(document.json)["image"], f"{BASE}{quote(image, safe='/')}")
 
     def test_sitemap_canonicals_and_footer_links(self):
         tree = ET.parse(SITE / "sitemap.xml")
@@ -95,6 +119,7 @@ class SiteTests(unittest.TestCase):
             "/recipes/zucchini-mushroom-feta-quiche/",
             "/disclaimer/",
             "/about-the-cook/",
+            "/recipe-site-setup/",
         }
         for path in expected:
             self.assertIn(BASE + path, urls)
@@ -105,9 +130,17 @@ class SiteTests(unittest.TestCase):
             document = Document(path)
             self.assertEqual(document.canonical, url)
             for link in ("/the-kind-galley/", "/the-kind-galley/recipes/",
-                         "/the-kind-galley/disclaimer/", "/the-kind-galley/about-the-cook/",
+                         "/the-kind-galley/about-the-cook/", "/the-kind-galley/recipe-site-setup/",
+                         "/the-kind-galley/disclaimer/",
                          "/the-kind-galley/sitemap.xml"):
                 self.assertIn(link, document.links)
+            self.assertEqual(
+                document.nav_links["Main navigation"],
+                [("Home", "/the-kind-galley/"),
+                 ("Recipes", "/the-kind-galley/recipes/"),
+                 ("About the Cook", "/the-kind-galley/about-the-cook/"),
+                 ("Recipe Site Setup", "/the-kind-galley/recipe-site-setup/")],
+            )
 
     def test_recipe_json_matches_visible_content_and_collection_membership(self):
         collection_paths = {"Quiches": "quiches", "Soups & Stews": "soups-and-stews",
@@ -124,6 +157,10 @@ class SiteTests(unittest.TestCase):
             visible = " ".join(document.text)
             self.assertEqual(recipe["url"], BASE + permalink)
             self.assertEqual(recipe["author"]["name"], "Iain Melchizedek")
+            self.assertEqual(recipe["author"]["@type"], "Person")
+            self.assertEqual(recipe["author"]["@id"], f"{BASE}/about-the-cook/#person")
+            self.assertEqual(recipe["author"]["url"], f"{BASE}/about-the-cook/")
+            self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), document.link_texts)
             self.assertIn(recipe["name"], visible)
             if "yield" in data:
                 self.assertEqual(recipe["recipeYield"], data["yield"])
@@ -134,9 +171,10 @@ class SiteTests(unittest.TestCase):
             self.assertEqual([step["text"] for step in recipe["recipeInstructions"]], document.lists["direction-list"])
             image = data.get("image")
             if image:
-                self.assertEqual(recipe["image"], BASE + image, str(path))
+                self.assertEqual(recipe["image"], BASE + quote(image, safe="/"), str(path))
                 self.assertEqual(len(document.images), 1, str(path))
-                self.assertEqual(document.images[0]["src"], "/the-kind-galley" + image, str(path))
+                encoded_image = quote(image, safe="/")
+                self.assertEqual(document.images[0]["src"], "/the-kind-galley" + encoded_image, str(path))
                 self.assertEqual(document.images[0]["alt"], data["image_alt"], str(path))
                 self.assertEqual((SITE / image.lstrip("/")).read_bytes(), Path(image.lstrip("/")).read_bytes(), str(path))
                 for listing_path in (SITE / "index.html", SITE / "recipes" / "index.html",
@@ -144,7 +182,7 @@ class SiteTests(unittest.TestCase):
                                        for name in data["collections"])):
                     card = Document(listing_path).card_images.get("/the-kind-galley" + permalink)
                     self.assertIsNotNone(card, str(listing_path))
-                    self.assertEqual(card["src"], "/the-kind-galley" + image, str(listing_path))
+                    self.assertEqual(card["src"], "/the-kind-galley" + encoded_image, str(listing_path))
                     self.assertEqual(card["alt"], data["image_alt"], str(listing_path))
             else:
                 self.assertNotIn("image", recipe)
@@ -158,6 +196,11 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(source, (SITE / GOOGLE_FILENAME).read_bytes())
         homepage = (SITE / "index.html").read_text()
         self.assertEqual(homepage.count(GOOGLE_META), 1)
+        homepage_document = Document(homepage)
+        self.assertEqual(homepage_document.title, "The Kind Galley | Vegetarian Recipes by Iain Melchizedek")
+        self.assertEqual(homepage_document.canonical, f"{BASE}/")
+        self.assertNotIn("noindex", homepage.casefold())
+        self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), homepage_document.link_texts)
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
         self.assertEqual(search_page.count('class="recipe-card"'), 4)
@@ -182,12 +225,39 @@ class SiteTests(unittest.TestCase):
             self.assertNotIn("All rights reserved", document)
             parsed = Document(document)
             self.assertIn(("Disclaimer", "/the-kind-galley/disclaimer/"), parsed.link_texts)
-            self.assertIn(("About the Cook", "/the-kind-galley/about-the-cook/"), parsed.link_texts)
         disclaimer = (SITE / "disclaimer" / "index.html").read_text()
         about = (SITE / "about-the-cook" / "index.html").read_text()
         self.assertIn("Your oven has its own opinion.", disclaimer)
         self.assertIn("This includes the pressure cooker.", disclaimer)
         self.assertIn("An appetite will suffice.", about)
+        about_document = Document(about)
+        self.assertEqual(about_document.title, "About Iain Melchizedek | The Kind Galley")
+        self.assertEqual(about_document.canonical, f"{BASE}/about-the-cook/")
+        self.assertIn(("LivedHistory", "https://livedhistory.org/"), about_document.link_texts)
+        self.assertIn("<em>koans, short stories, and creative pieces drawn from real encounters and lived experience</em>", about)
+        self.assertEqual(len(about_document.images), 1)
+        self.assertEqual(about_document.images[0]["src"], "/the-kind-galley/images/portrait.png")
+        self.assertEqual(about_document.images[0]["alt"], "Iain Melchizedek holding a small dog.")
+        profile = json.loads(about_document.json)
+        self.assertEqual(profile["@type"], "ProfilePage")
+        self.assertEqual(profile["url"], f"{BASE}/about-the-cook/")
+        self.assertEqual(profile["mainEntity"]["@type"], "Person")
+        self.assertEqual(profile["mainEntity"]["@id"], f"{BASE}/about-the-cook/#person")
+        self.assertEqual(profile["mainEntity"]["image"], f"{BASE}/images/portrait.png")
+        self.assertNotIn("noindex", about.casefold())
+
+        setup = (SITE / "recipe-site-setup" / "index.html").read_text()
+        setup_document = Document(setup)
+        self.assertIn("<h1>Set up your own recipe website</h1>", setup)
+        self.assertIn("Would you like a place to publish your own recipes? I offer technical consulting on setting up Chowdown and deploying a recipe website to GitHub Pages. I can help you organize your recipes, connect the site to your own repository, and publish it so you can maintain it yourself.", setup)
+        self.assertIn('For setup and deployment inquiries, email me at <a href="mailto:iain@iainconsulting.com">iain@iainconsulting.com</a>.', setup)
+        self.assertIn(("iain@iainconsulting.com", "mailto:iain@iainconsulting.com"), setup_document.link_texts)
+        self.assertNotIn("managed hosting", setup.casefold())
+        self.assertNotIn("price", setup.casefold())
+
+        footer_nav = Document(homepage).nav_links["Footer navigation"]
+        self.assertIn(("Disclaimer", "/the-kind-galley/disclaimer/"), footer_nav)
+        self.assertNotIn(("About the Cook", "/the-kind-galley/about-the-cook/"), footer_nav)
 
 
 if __name__ == "__main__":
