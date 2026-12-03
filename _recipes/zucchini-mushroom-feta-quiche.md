@@ -3,6 +3,8 @@ title: Zucchini, Mushroom, and Feta Quiche
 permalink: /recipes/zucchini-mushroom-feta-quiche/
 collections:
   - Quiches
+image: /images/zucchini-mushroom-feta-quiche.png
+image_alt: Vegetable quiche topped with sliced tomato.
 yield: Makes one 9-inch quiche, about 6 slices.
 summary: You can make it with a pie crust or bake it crustless.
 ingredients:

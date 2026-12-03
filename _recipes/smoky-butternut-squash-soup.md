@@ -3,6 +3,8 @@ title: Smoky Butternut Squash Soup
 permalink: /recipes/smoky-butternut-squash-soup/
 collections:
   - Soups & Stews
+image: /images/smoky-butternut-squash-soup.png
+image_alt: Butternut squash soup served with rice and cashews.
 ingredients:
   - 1 medium butternut squash, peeled, seeded, and cut into 1-inch cubes (about 4 cups)
   - 1 tablespoon olive oil

@@ -19,6 +19,9 @@ class Document(HTMLParser):
         super().__init__()
         self.canonical = None
         self.links = []
+        self.images = []
+        self.card_images = {}
+        self.current_link = None
         self.link_texts = []
         self.anchor_href = None
         self.anchor_text = ""
@@ -38,6 +41,11 @@ class Document(HTMLParser):
             self.links.append(attrs.get("href"))
             self.anchor_href = attrs.get("href")
             self.anchor_text = ""
+            self.current_link = attrs.get("href")
+        if tag == "img":
+            self.images.append(attrs)
+            if self.current_link and attrs.get("class") == "recipe-card-image":
+                self.card_images[self.current_link] = attrs
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self.in_json = True
         if tag in ("ul", "ol") and attrs.get("class") in self.lists:
@@ -51,6 +59,7 @@ class Document(HTMLParser):
         if tag == "a" and self.anchor_href is not None:
             self.link_texts.append((self.anchor_text.strip(), self.anchor_href))
             self.anchor_href = None
+            self.current_link = None
         if tag == "li" and self.item is not None:
             self.lists[self.list_name].append(self.item.strip())
             self.item = None
@@ -69,6 +78,13 @@ class Document(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_uploaded_photos_are_matched_to_the_correct_dishes(self):
+        for slug in ("roasted-sweet-potato-mushroom-goat-cheese-quiche",
+                     "smoky-butternut-squash-soup", "zucchini-mushroom-feta-quiche"):
+            document = Document(SITE / "recipes" / slug / "index.html")
+            self.assertEqual(document.images[0]["src"], f"/the-kind-galley/images/{slug}.png")
+            self.assertEqual(json.loads(document.json)["image"], f"{BASE}/images/{slug}.png")
+
     def test_sitemap_canonicals_and_footer_links(self):
         tree = ET.parse(SITE / "sitemap.xml")
         urls = [e.text for e in tree.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
@@ -116,8 +132,23 @@ class SiteTests(unittest.TestCase):
                 self.assertNotIn("recipeYield", recipe)
             self.assertEqual(recipe["recipeIngredient"], document.lists["ingredient-list"])
             self.assertEqual([step["text"] for step in recipe["recipeInstructions"]], document.lists["direction-list"])
-            self.assertNotIn("image", recipe)
-            self.assertNotIn("<img", (SITE / permalink.strip("/") / "index.html").read_text())
+            image = data.get("image")
+            if image:
+                self.assertEqual(recipe["image"], BASE + image, str(path))
+                self.assertEqual(len(document.images), 1, str(path))
+                self.assertEqual(document.images[0]["src"], "/the-kind-galley" + image, str(path))
+                self.assertEqual(document.images[0]["alt"], data["image_alt"], str(path))
+                self.assertEqual((SITE / image.lstrip("/")).read_bytes(), Path(image.lstrip("/")).read_bytes(), str(path))
+                for listing_path in (SITE / "index.html", SITE / "recipes" / "index.html",
+                                     *(SITE / "collections" / collection_paths[name] / "index.html"
+                                       for name in data["collections"])):
+                    card = Document(listing_path).card_images.get("/the-kind-galley" + permalink)
+                    self.assertIsNotNone(card, str(listing_path))
+                    self.assertEqual(card["src"], "/the-kind-galley" + image, str(listing_path))
+                    self.assertEqual(card["alt"], data["image_alt"], str(listing_path))
+            else:
+                self.assertNotIn("image", recipe)
+                self.assertEqual(document.images, [], str(path))
             for name in data["collections"]:
                 listing = Document(SITE / "collections" / collection_paths[name] / "index.html")
                 self.assertIn("/the-kind-galley" + permalink, listing.links)
@@ -130,7 +161,6 @@ class SiteTests(unittest.TestCase):
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
         self.assertEqual(search_page.count('class="recipe-card"'), 4)
-        self.assertNotIn("<img", search_page)
         search_html = html.unescape(search_page)
         for title in ("Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
                       "Smoky Butternut Squash Soup",

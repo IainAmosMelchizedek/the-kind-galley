@@ -62,6 +62,8 @@ jobs:
         with:
           name: rendered-site
           path: _site
+      - name: Verify live recipe images
+        run: python3 scripts/verify_live_images.py
       - name: Notify IndexNow
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

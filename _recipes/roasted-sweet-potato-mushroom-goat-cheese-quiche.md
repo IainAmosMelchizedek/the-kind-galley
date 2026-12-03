@@ -3,6 +3,8 @@ title: Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche
 permalink: /recipes/roasted-sweet-potato-mushroom-goat-cheese-quiche/
 collections:
   - Quiches
+image: /images/roasted-sweet-potato-mushroom-goat-cheese-quiche.png
+image_alt: Sweet potato and mushroom quiche.
 yield: Makes one 9-inch deep-dish quiche, about 6 slices.
 summary: Roasted sweet potatoes are the main filling, with browned mushrooms, thyme, and little pockets of tangy goat cheese. The green onions go in twice. Cook the whites with the shallot for a mellow onion flavor, then scatter the fresh green tops over the quiche before serving.
 ingredients:
