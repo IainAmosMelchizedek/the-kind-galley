@@ -160,7 +160,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(recipe["author"]["@type"], "Person")
             self.assertEqual(recipe["author"]["@id"], f"{BASE}/about-the-cook/#person")
             self.assertEqual(recipe["author"]["url"], f"{BASE}/about-the-cook/")
-            self.assertEqual(recipe["author"]["sameAs"], ["https://iainmelchizedek.link/", "https://livedhistory.org/"])
+            self.assertEqual(recipe["author"]["sameAs"], ["https://iainmelchizedek.link/", "https://livedhistory.org/", "https://livedhistory.org/about/"])
             self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), document.link_texts)
             self.assertIn(recipe["name"], visible)
             if "yield" in data:
@@ -241,7 +241,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(website["author"]["@id"], f"{BASE}/about-the-cook/#person")
         self.assertEqual(website["author"]["name"], "Iain Melchizedek")
         self.assertEqual(website["author"]["url"], f"{BASE}/about-the-cook/")
-        self.assertEqual(website["author"]["sameAs"], ["https://iainmelchizedek.link/", "https://livedhistory.org/"])
+        self.assertEqual(website["author"]["sameAs"], ["https://iainmelchizedek.link/", "https://livedhistory.org/", "https://livedhistory.org/about/"])
         css = Path("assets/style.css").read_text()
         self.assertIn("background-color: var(--sea-glass)", css)
         self.assertIn("background-size: cover", css)
@@ -283,7 +283,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(profile["mainEntity"]["@type"], "Person")
         self.assertEqual(profile["mainEntity"]["@id"], f"{BASE}/about-the-cook/#person")
         self.assertEqual(profile["mainEntity"]["url"], f"{BASE}/about-the-cook/")
-        self.assertEqual(profile["mainEntity"]["sameAs"], ["https://iainmelchizedek.link/", "https://livedhistory.org/"])
+        self.assertEqual(profile["mainEntity"]["sameAs"], ["https://iainmelchizedek.link/", "https://livedhistory.org/", "https://livedhistory.org/about/"])
         self.assertEqual(profile["mainEntity"]["image"], f"{BASE}/images/portrait.png")
         self.assertNotIn("noindex", about.casefold())
 
