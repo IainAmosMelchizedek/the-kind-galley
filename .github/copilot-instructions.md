@@ -26,7 +26,7 @@ Every time you push a change to main, you must also:
 
 1. Dispatch the "Build and deploy" workflow (.github/workflows/deploy.yml) for the latest main commit, for example: gh workflow run deploy.yml --ref main
 2. Wait for that run to finish and confirm it succeeded.
-3. Confirm the notify job ran and logged an IndexNow HTTP status of 200 or 202. IndexNow is already set up (scripts/indexnow.py, the notify job, key file bd3af498dc5dbf2874dd956fe8af1ece.txt, indexnow-state branch). Never replace it, change the key, or create a second IndexNow setup.
+3. Confirm the notify job ran and logged an IndexNow HTTP status of 200 or 202. If the notify log says 'IndexNow: no changed URLs', that is a success: no site pages changed, so nothing needed to be submitted. IndexNow is already set up (scripts/indexnow.py, the notify job, key file bd3af498dc5dbf2874dd956fe8af1ece.txt, indexnow-state branch). Never replace it, change the key, or create a second IndexNow setup.
 4. Report to the user: the run ID, whether it succeeded, the IndexNow status, and which URLs were submitted.
 
 Do not approve or re-run the held push-triggered runs; the dispatched run replaces them. A task that pushes to main is not finished until steps 1 to 4 are done.
