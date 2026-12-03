@@ -23,3 +23,5 @@ These are the meals I make, enjoy, and consider worth sharing. No dietary allegi
 An appetite will suffice.
 
 I also publish [LivedHistory](https://livedhistory.org/), where I share *koans, short stories, and creative pieces drawn from real encounters and lived experience*.
+
+[Author profile](https://iainmelchizedek.link/)

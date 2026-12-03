@@ -2,8 +2,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page.html_title %}{{ page.html_title | escape }}{% elsif page.title %}{{ page.title | escape }} | {% endif %}{% unless page.html_title %}{{ site.title | escape }}{% endunless %}</title>
-  <meta name="description" content="{{ site.description | escape }}">
-  {% if page.url == '/' %}<meta name="google-site-verification" content="zaZms79SdYBxMzrCkqqgAqxLsBOt6brNUbDQh0c5QlU" />{% endif %}
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  {% if page.url == '/' %}<meta name="author" content="{{ site.author | escape }}"><meta name="google-site-verification" content="zaZms79SdYBxMzrCkqqgAqxLsBOt6brNUbDQh0c5QlU" />{% endif %}
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
 </head>

@@ -39,7 +39,7 @@ layout: default
     "name": {{ page.title | jsonify }},
     "url": {{ page.url | absolute_url | jsonify }},
     "author": {"@type": "Person", "@id": {{ '/about-the-cook/#person' | absolute_url | jsonify }}, "name": {{ site.author | jsonify }},
-      "url": {{ '/about-the-cook/' | absolute_url | jsonify }}},
+      "url": {{ '/about-the-cook/' | absolute_url | jsonify }}, "sameAs": ["https://iainmelchizedek.link/"]},
     {% if page.summary %}"description": {{ page.summary | jsonify }},{% endif %}
     {% if page.yield %}"recipeYield": {{ page.yield | jsonify }},{% endif %}
     "recipeIngredient": {{ page.ingredients | jsonify }},
