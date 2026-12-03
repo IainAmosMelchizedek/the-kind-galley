@@ -5,7 +5,8 @@ layout: default
   <header class="recipe-heading">
     <p class="eyebrow">From Iain’s kitchen</p>
     <h1>{{ page.title | escape }}</h1>
-    <p class="recipe-meta">By {{ site.author | escape }} <span aria-hidden="true"> / </span> {{ page.yield | escape }}</p>
+    <p class="recipe-meta">By {{ site.author | escape }}{% if page.yield %} <span aria-hidden="true"> / </span> {{ page.yield | escape }}{% endif %}</p>
+    {% if page.summary %}<p class="recipe-description">{{ page.summary | escape }}</p>{% endif %}
     {% if page.image %}<img class="recipe-image" src="{{ page.image | relative_url }}" alt="{{ page.image_alt | escape }}">{% endif %}
   </header>
   <div class="recipe-body">
@@ -18,7 +19,7 @@ layout: default
     <section aria-labelledby="directions">
       <h2 id="directions">Directions</h2>
       <ol class="direction-list">
-        {% for direction in page.directions %}<li>{{ direction | escape }}</li>{% endfor %}
+        {% for direction in page.directions %}<li>{{ direction | markdownify }}</li>{% endfor %}
       </ol>
     </section>
     {% if page.notes %}
@@ -38,10 +39,11 @@ layout: default
     "name": {{ page.title | jsonify }},
     "url": {{ page.url | absolute_url | jsonify }},
     "author": {"@type": "Person", "name": {{ site.author | jsonify }}},
-    "recipeYield": {{ page.yield | jsonify }},
+    {% if page.summary %}"description": {{ page.summary | jsonify }},{% endif %}
+    {% if page.yield %}"recipeYield": {{ page.yield | jsonify }},{% endif %}
     "recipeIngredient": {{ page.ingredients | jsonify }},
     "recipeInstructions": [
-      {% for direction in page.directions %}{"@type": "HowToStep", "text": {{ direction | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}
+      {% for direction in page.directions %}{"@type": "HowToStep", "text": {{ direction | markdownify | strip_html | strip_newlines | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}
     ]{% if page.image %},
     "image": {{ page.image | absolute_url | jsonify }}{% endif %}
   }

@@ -14,6 +14,9 @@ ORIGIN = "https://iainamosmelchizedek.github.io"
 BASE = "/the-kind-galley"
 KEY = "bd3af498dc5dbf2874dd956fe8af1ece"
 KEY_URL = f"{ORIGIN}{BASE}/{KEY}.txt"
+GOOGLE_FILENAME = "google5462567198b330d1.html"
+GOOGLE_URL = f"{ORIGIN}{BASE}/{GOOGLE_FILENAME}"
+GOOGLE_DIGEST = "928611e5a1dfe210a310b77248be2645f16c4b408905c5fe83608c0db2ce1489"
 API = "https://api.github.com"
 STATE_PATH = ".indexnow/state.json"
 STATE_BRANCH = "indexnow-state"
@@ -114,6 +117,10 @@ def save_state(current, sha):
 
 def notify(site):
     """Verify the public key, submit changes, and retain prior state on failure."""
+    status, content = request(GOOGLE_URL)
+    if status != 200 or hashlib.sha256(content).hexdigest() != GOOGLE_DIGEST:
+        raise ValueError(f"Google verification file failed public check: {GOOGLE_URL} returned {status} or altered content")
+    log_summary(f"Google verification file: HTTP {status}; original contents verified.")
     status, content = request(KEY_URL)
     if status != 200 or content.decode().strip() != KEY:
         raise ValueError(f"IndexNow key verification failed: {KEY_URL} returned {status} or incorrect content")

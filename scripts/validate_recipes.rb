@@ -21,8 +21,11 @@ Dir.glob("_recipes/*.md").sort.each do |path|
     errors << "#{path}: front matter must be a mapping"
     next
   end
-  %w[title permalink yield].each do |field|
+  %w[title permalink].each do |field|
     errors << "#{path}: #{field} must be a nonempty string" unless recipe[field].is_a?(String) && !recipe[field].strip.empty?
+  end
+  if recipe.key?("yield")
+    errors << "#{path}: yield must be a nonempty string when supplied" unless recipe["yield"].is_a?(String) && !recipe["yield"].strip.empty?
   end
   %w[ingredients directions collections].each do |field|
     value = recipe[field]

@@ -1,0 +1,19 @@
+---
+layout: page
+title: About the Cook
+permalink: /about-the-cook/
+---
+
+I am Iain Melchizedek. I eat vegetarian meals. The distinction between what I do and who I am is intentional.
+
+For much of my life, I went back and forth between eating meat and abstaining from it. About two years ago, following a period of profound conscious transformation, my heightened sensory awareness changed my relationship with food. When eating meat, I began to perceive what I could only describe as the fear of the animal. Eventually, my body refused to entertain the matter further.
+
+This is neither a moral judgment of those who eat meat nor an invitation to debate their dinner.
+
+My study of Hindu philosophy and my relationships with people of Indian culture introduced me to an extraordinary variety of vegetarian cuisine. These influences, combined with the ingredients and culinary traditions I grew up with within the American system, became the foundation of my own cooking.
+
+The Kind Galley emerged from necessity, curiosity, experimentation, and the occasional need to rescue vegetables from an uncertain future.
+
+These are the meals I make, enjoy, and consider worth sharing. No dietary allegiance, philosophical conversion, or declaration of identity is required.
+
+An appetite will suffice.

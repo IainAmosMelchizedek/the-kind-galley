@@ -1,0 +1,21 @@
+---
+layout: null
+permalink: /sitemap.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  {% for collection in site.collections %}
+    {% if collection.output != false %}
+      {% for recipe in collection.docs %}
+        {% if recipe.sitemap != false %}
+          <url><loc>{{ recipe.url | absolute_url | xml_escape }}</loc></url>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+  {% for page in site.html_pages %}
+    {% if page.sitemap != false and page.url != "/404.html" %}
+      <url><loc>{{ page.url | replace:'/index.html','/' | absolute_url | xml_escape }}</loc></url>
+    {% endif %}
+  {% endfor %}
+</urlset>

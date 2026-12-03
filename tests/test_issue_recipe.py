@@ -24,6 +24,15 @@ class IssueRecipeTests(unittest.TestCase):
         self.assertEqual(recipe["ingredients"], ["1 cup beans"])
         self.assertEqual(recipe["next_time"], "Use lentils.")
         self.assertEqual(recipe["permalink"], "/recipes/galley-issue-7/")
+        self.assertEqual(recipe["yield"], "4 servings")
+
+    def test_complete_recipe_can_omit_yield(self):
+        data = {"Recipe title": "Soup", "Ingredients": "- 1 cup beans",
+                "Directions": "1. Heat the beans.", "Collections": "- [x] Soups & Stews",
+                "Publication confirmation": "- [x] " + module.CONFIRMATION}
+        recipe, questions = module.make_recipe(data, 8)
+        self.assertEqual(questions, [])
+        self.assertNotIn("yield", recipe)
 
 
 if __name__ == "__main__":

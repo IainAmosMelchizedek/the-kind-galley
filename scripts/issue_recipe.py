@@ -42,8 +42,6 @@ def make_recipe(data, number):
     questions = []
     if not title:
         questions.append("What is the recipe title?")
-    if not recipe_yield:
-        questions.append("What is the yield?")
     if not ingredients:
         questions.append("What ingredients and quantities did you use?")
     if not directions:
@@ -61,7 +59,9 @@ def make_recipe(data, number):
     if f"- [x] {CONFIRMATION}".lower() not in confirmation.lower():
         questions.append("Are the ingredients, quantities, and directions complete and what you actually cooked? Check the publication confirmation.")
     recipe = {"title": title, "permalink": f"/recipes/galley-issue-{number}/", "collections": checked,
-              "yield": recipe_yield, "ingredients": ingredients, "directions": directions}
+              "ingredients": ingredients, "directions": directions}
+    if recipe_yield:
+        recipe["yield"] = recipe_yield
     for key, item in (("notes", notes), ("next_time", next_time), ("image", image), ("image_alt", image_alt)):
         if item:
             recipe[key] = item

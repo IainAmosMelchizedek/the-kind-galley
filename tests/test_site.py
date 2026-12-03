@@ -1,6 +1,7 @@
 """Verify rendered URLs, collections, and recipe structured data."""
 
 from html.parser import HTMLParser
+import html
 import json
 from pathlib import Path
 import subprocess
@@ -9,7 +10,8 @@ import xml.etree.ElementTree as ET
 
 SITE = Path("_site")
 BASE = "https://iainamosmelchizedek.github.io/the-kind-galley"
-SLUG = "/recipes/sweet-potato-cauliflower-white-bean-stew/"
+GOOGLE_FILENAME = "google5462567198b330d1.html"
+GOOGLE_META = '<meta name="google-site-verification" content="zaZms79SdYBxMzrCkqqgAqxLsBOt6brNUbDQh0c5QlU" />'
 
 
 class Document(HTMLParser):
@@ -17,13 +19,16 @@ class Document(HTMLParser):
         super().__init__()
         self.canonical = None
         self.links = []
+        self.link_texts = []
+        self.anchor_href = None
+        self.anchor_text = ""
         self.json = ""
         self.in_json = False
         self.text = []
         self.list_name = None
         self.item = None
         self.lists = {"ingredient-list": [], "direction-list": []}
-        self.feed(path.read_text())
+        self.feed(path.read_text() if isinstance(path, Path) else path)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -31,6 +36,8 @@ class Document(HTMLParser):
             self.canonical = attrs.get("href")
         if tag == "a":
             self.links.append(attrs.get("href"))
+            self.anchor_href = attrs.get("href")
+            self.anchor_text = ""
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self.in_json = True
         if tag in ("ul", "ol") and attrs.get("class") in self.lists:
@@ -41,6 +48,9 @@ class Document(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "script":
             self.in_json = False
+        if tag == "a" and self.anchor_href is not None:
+            self.link_texts.append((self.anchor_text.strip(), self.anchor_href))
+            self.anchor_href = None
         if tag == "li" and self.item is not None:
             self.lists[self.list_name].append(self.item.strip())
             self.item = None
@@ -52,6 +62,8 @@ class Document(HTMLParser):
             self.json += data
         else:
             self.text.append(data)
+            if self.anchor_href is not None:
+                self.anchor_text += data
             if self.item is not None:
                 self.item += data
 
@@ -60,14 +72,25 @@ class SiteTests(unittest.TestCase):
     def test_sitemap_canonicals_and_footer_links(self):
         tree = ET.parse(SITE / "sitemap.xml")
         urls = [e.text for e in tree.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
-        if Path("_recipes/sweet-potato-cauliflower-white-bean-stew.md").exists():
-            self.assertIn(BASE + SLUG, urls)
+        expected = {
+            "/recipes/sweet-potato-cauliflower-white-bean-stew/",
+            "/recipes/roasted-sweet-potato-mushroom-goat-cheese-quiche/",
+            "/recipes/smoky-butternut-squash-soup/",
+            "/recipes/zucchini-mushroom-feta-quiche/",
+            "/disclaimer/",
+            "/about-the-cook/",
+        }
+        for path in expected:
+            self.assertIn(BASE + path, urls)
+        self.assertNotIn(BASE + "/" + GOOGLE_FILENAME, urls)
         for url in urls:
             self.assertTrue(url.startswith(BASE + "/"), url)
             path = SITE / url.removeprefix(BASE + "/") / "index.html"
             document = Document(path)
             self.assertEqual(document.canonical, url)
-            for link in ("/the-kind-galley/", "/the-kind-galley/recipes/", "/the-kind-galley/sitemap.xml"):
+            for link in ("/the-kind-galley/", "/the-kind-galley/recipes/",
+                         "/the-kind-galley/disclaimer/", "/the-kind-galley/about-the-cook/",
+                         "/the-kind-galley/sitemap.xml"):
                 self.assertIn(link, document.links)
 
     def test_recipe_json_matches_visible_content_and_collection_membership(self):
@@ -86,12 +109,55 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(recipe["url"], BASE + permalink)
             self.assertEqual(recipe["author"]["name"], "Iain Melchizedek")
             self.assertIn(recipe["name"], visible)
-            self.assertIn(recipe["recipeYield"], visible)
+            if "yield" in data:
+                self.assertEqual(recipe["recipeYield"], data["yield"])
+                self.assertIn(data["yield"], visible)
+            else:
+                self.assertNotIn("recipeYield", recipe)
             self.assertEqual(recipe["recipeIngredient"], document.lists["ingredient-list"])
             self.assertEqual([step["text"] for step in recipe["recipeInstructions"]], document.lists["direction-list"])
+            self.assertNotIn("image", recipe)
+            self.assertNotIn("<img", (SITE / permalink.strip("/") / "index.html").read_text())
             for name in data["collections"]:
                 listing = Document(SITE / "collections" / collection_paths[name] / "index.html")
                 self.assertIn("/the-kind-galley" + permalink, listing.links)
+
+    def test_google_verification_and_searchable_recipe_pages(self):
+        source = Path(GOOGLE_FILENAME).read_bytes()
+        self.assertEqual(source, (SITE / GOOGLE_FILENAME).read_bytes())
+        homepage = (SITE / "index.html").read_text()
+        self.assertEqual(homepage.count(GOOGLE_META), 1)
+        search_page = (SITE / "recipes" / "index.html").read_text()
+        self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
+        self.assertEqual(search_page.count('class="recipe-card"'), 4)
+        self.assertNotIn("<img", search_page)
+        search_html = html.unescape(search_page)
+        for title in ("Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
+                      "Smoky Butternut Squash Soup",
+                      "Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill",
+                      "Zucchini, Mushroom, and Feta Quiche"):
+            self.assertIn(title, search_html)
+        self.assertNotIn(GOOGLE_FILENAME, search_page)
+
+    def test_informational_pages_and_footer_copy(self):
+        footer = [
+            "Original writing © 2027 Iain Melchizedek.",
+            'Built with <a href="https://github.com/clarklab/chowdown?utm_source=chatgpt.com">Chowdown</a> · <a href="https://github.com/clarklab/chowdown/blob/gh-pages/LICENSE?utm_source=chatgpt.com">Chowdown license</a>',
+        ]
+        homepage = (SITE / "index.html").read_text()
+        recipe = next(SITE.glob("recipes/*/index.html")).read_text()
+        for document in (homepage, recipe):
+            for line in footer:
+                self.assertIn(line, document)
+            self.assertNotIn("All rights reserved", document)
+            parsed = Document(document)
+            self.assertIn(("Disclaimer", "/the-kind-galley/disclaimer/"), parsed.link_texts)
+            self.assertIn(("About the Cook", "/the-kind-galley/about-the-cook/"), parsed.link_texts)
+        disclaimer = (SITE / "disclaimer" / "index.html").read_text()
+        about = (SITE / "about-the-cook" / "index.html").read_text()
+        self.assertIn("Your oven has its own opinion.", disclaimer)
+        self.assertIn("This includes the pressure cooker.", disclaimer)
+        self.assertIn("An appetite will suffice.", about)
 
 
 if __name__ == "__main__":

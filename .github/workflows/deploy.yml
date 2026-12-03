@@ -29,7 +29,9 @@ jobs:
         run: |
           bundle exec ruby scripts/validate_recipes.rb
           bundle exec jekyll build
+          bundle exec ruby scripts/verify_google.rb
           python3 -m unittest discover -s tests -v
+          node --test tests/search.test.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

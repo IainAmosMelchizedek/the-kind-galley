@@ -14,7 +14,9 @@ Install Ruby and Bundler, then from the repository root:
 bundle install
 bundle exec ruby scripts/validate_recipes.rb
 bundle exec jekyll build
+bundle exec ruby scripts/verify_google.rb
 python3 -m unittest discover -s tests -v
+node --test tests/search.test.cjs
 bundle exec jekyll serve --host 127.0.0.1 --port 4000 --disable-disk-cache
 ```
 
@@ -24,7 +26,8 @@ file in `_recipes` per dish. Keep its explicit permalink unchanged when editing
 or moving it between collections. The validator describes required fields and
 rejects invalid collection names, duplicate permalinks, and missing photos.
 The optional `notes` and `next_time` fields distinguish kitchen notes from
-considered variations.
+considered variations. Recipe yield is optional. The verification check pins
+the original Google file and ensures the homepage verification tag remains.
 
 ## Publication
 
