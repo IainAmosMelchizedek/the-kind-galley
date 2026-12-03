@@ -34,8 +34,9 @@ class Response:
 class LiveImageTests(unittest.TestCase):
     def test_build_discovers_all_recipe_and_profile_images(self):
         urls = module.image_urls()
-        self.assertEqual(len(urls), 5)
-        for name in ("Vegetable Stew with Dill.png",
+        self.assertEqual(len(urls), 6)
+        for name in ("cover.png",
+                     "Vegetable Stew with Dill.png",
                      "portrait.png",
                      "roasted-sweet-potato-mushroom-goat-cheese-quiche.png",
                      "smoky-butternut-squash-soup.png",

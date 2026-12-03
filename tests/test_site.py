@@ -212,6 +212,24 @@ class SiteTests(unittest.TestCase):
             self.assertIn(title, search_html)
         self.assertNotIn(GOOGLE_FILENAME, search_page)
 
+    def test_homepage_photographic_cover_keeps_live_text_and_fallback(self):
+        homepage = (SITE / "index.html").read_text()
+        document = Document(homepage)
+        hero = homepage.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("--hero-image: url('/the-kind-galley/images/cover.png')", homepage)
+        self.assertTrue(Path("images/cover.png").is_file())
+        self.assertIn("A collection for the table", hero)
+        self.assertIn("<h1>The Kind Galley</h1>", hero)
+        self.assertIn("Vegetarian recipes from Iain’s kitchen.", hero)
+        self.assertIn(('Explore the recipes', '/the-kind-galley/recipes/'), document.link_texts)
+        self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), document.link_texts)
+        css = Path("assets/style.css").read_text()
+        self.assertIn("background-color: var(--sea-glass)", css)
+        self.assertIn("background-size: cover", css)
+        self.assertIn("background-repeat: no-repeat", css)
+        self.assertIn(".hero { background: white !important; }", css)
+        self.assertNotIn("<img", hero)
+
     def test_informational_pages_and_footer_copy(self):
         footer = [
             "Original writing © 2027 Iain Melchizedek.",

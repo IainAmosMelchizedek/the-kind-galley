@@ -4,9 +4,10 @@ import hashlib
 import json
 import mimetypes
 from pathlib import Path
+import re
 import time
 from urllib.error import URLError
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -24,8 +25,13 @@ class RecipeData(HTMLParser):
         self.in_json = False
         self.json = ""
         self.images = []
+        self.background_images = []
 
     def handle_starttag(self, tag, attrs):
+        style = dict(attrs).get("style", "")
+        match = re.search(r"--hero-image:\s*url\(['\"]?([^'\")]+)", style)
+        if match:
+            self.background_images.append(match.group(1))
         if tag == "img":
             image = dict(attrs).get("src")
             if image:
@@ -55,6 +61,8 @@ def image_urls():
         local_page = SITE / page_url[len(prefix):] / "index.html"
         document = RecipeData()
         document.feed(local_page.read_text(encoding="utf-8"))
+        for image in document.background_images:
+            urls.add(urljoin(ORIGIN, image.replace(" ", "%20")))
         for image in document.images:
             if image.startswith(BASE_PATH):
                 urls.add(ORIGIN + image.replace(" ", "%20"))
