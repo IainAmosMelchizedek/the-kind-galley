@@ -48,6 +48,23 @@ class IndexNowTests(unittest.TestCase):
             self.assertEqual(request.call_count, 2)
             save.assert_not_called()
 
+    def test_removed_urls_are_submitted_and_dropped_from_successful_state(self):
+        previous = {"removed": "old", "changed": "old", "unchanged": "same"}
+        current = {"changed": "new", "unchanged": "same", "new": "new"}
+        with patch.object(indexnow, "page_hashes", return_value=current), \
+             patch.object(indexnow, "verify_public_pages") as verify, \
+             patch.object(indexnow, "read_state", return_value=(previous, "sha")), \
+             patch.object(indexnow, "save_state") as save, \
+             patch.object(indexnow, "request", side_effect=[
+                 (200, Path("google5462567198b330d1.html").read_bytes()),
+                 (200, indexnow.KEY.encode()),
+                 (202, b""),
+             ]) as request:
+            self.assertIsNone(indexnow.notify(Path("_site")))
+            verify.assert_called_once_with(current)
+            self.assertEqual(request.call_args.args[2]["urlList"], ["changed", "new", "removed"])
+            save.assert_called_once_with(current, "sha")
+
     def test_altered_public_google_file_blocks_notification(self):
         with patch.object(indexnow, "request", return_value=(200, b"altered")) as request:
             with self.assertRaisesRegex(ValueError, "Google verification file failed public check"):

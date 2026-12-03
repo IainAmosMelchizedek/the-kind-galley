@@ -49,6 +49,20 @@ state; do not remove it or change the published key file. A failed submission
 leaves the previous state intact for a retry. The workflow summary lists
 submitted URLs and response status.
 
+## IndexNow
+
+After deployment, the site compares the built HTML of each sitemap page with
+the last successfully submitted version. It submits new and changed pages, and
+also submits removed page URLs so search engines can learn that they are gone.
+Unchanged pages are skipped. The previous state is updated only after IndexNow
+accepts the submission.
+
+Every page's stylesheet link includes a version derived from the stylesheet's
+contents. Changing the stylesheet changes the link in every page, prompting
+browsers to load the new styles and marking those pages as changed for IndexNow.
+Changes to shared layouts and includes likewise notify each page whose built
+HTML changes.
+
 ## Recipe issues
 
 The repository owner can open an issue using **Save this to the galley**.

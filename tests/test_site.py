@@ -1,6 +1,7 @@
 """Verify rendered URLs, collections, and recipe structured data."""
 
 from html.parser import HTMLParser
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -96,6 +97,20 @@ class Document(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_all_rendered_pages_use_content_versioned_stylesheet(self):
+        css = Path("assets/style.css").read_bytes()
+        self.assertEqual((SITE / "assets" / "style.css").read_bytes(), css)
+        version = hashlib.sha256(css).hexdigest()[:16]
+        link = f'<link rel="stylesheet" href="/the-kind-galley/assets/style.css?v={version}">'
+        tree = ET.parse(SITE / "sitemap.xml")
+        urls = tree.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
+        self.assertTrue(urls)
+        for element in urls:
+            url = element.text
+            self.assertTrue(url.startswith(BASE + "/"), url)
+            page = SITE / url.removeprefix(BASE + "/") / "index.html"
+            self.assertEqual(page.read_text().count(link), 1, url)
+
     def test_uploaded_photos_are_matched_to_the_correct_dishes(self):
         expected = {
             "roasted-sweet-potato-mushroom-goat-cheese-quiche":
