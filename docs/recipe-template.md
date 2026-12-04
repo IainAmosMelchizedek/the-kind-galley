@@ -5,6 +5,7 @@ published: false
 title:
 permalink: /recipes/
 collections:
+  # Choose from Quiches, Soups & Stews, and Indian-Inspired.
   -
 image:
 image_alt:

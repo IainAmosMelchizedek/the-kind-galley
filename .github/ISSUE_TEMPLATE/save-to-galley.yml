@@ -31,7 +31,6 @@ body:
         - label: Quiches
         - label: Soups & Stews
         - label: Indian-Inspired
-        - label: Pressure Cooker
   - type: textarea
     id: notes
     attributes:

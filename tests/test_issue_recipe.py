@@ -34,6 +34,13 @@ class IssueRecipeTests(unittest.TestCase):
         self.assertEqual(questions, [])
         self.assertNotIn("yield", recipe)
 
+    def test_removed_collection_is_rejected(self):
+        data = {"Recipe title": "Soup", "Ingredients": "- 1 cup beans",
+                "Directions": "1. Heat the beans.", "Collections": "- [x] Pressure Cooker",
+                "Publication confirmation": "- [x] " + module.CONFIRMATION}
+        _, questions = module.make_recipe(data, 9)
+        self.assertTrue(any("listed collections" in question for question in questions))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 title: Creamy Ginger Red Lentil Soup with Gala Apple
 permalink: /recipes/creamy-ginger-red-lentil-soup-with-gala-apple/
 collections:
-  - Pressure Cooker
+  - Indian-Inspired
 image: /images/Steaming Golden Lentil Soup with Ginger.png
 image_alt: A bowl of creamy golden ginger and red lentil soup.
 ingredients:

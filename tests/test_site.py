@@ -261,7 +261,7 @@ class SiteTests(unittest.TestCase):
 
     def test_recipe_json_matches_visible_content_and_collection_membership(self):
         collection_paths = {"Quiches": "quiches", "Soups & Stews": "soups-and-stews",
-                            "Indian-Inspired": "indian-inspired", "Pressure Cooker": "pressure-cooker"}
+                            "Indian-Inspired": "indian-inspired"}
         for path in Path("_recipes").glob("*.md"):
             source = subprocess.check_output(
                 ["ruby", "-ryaml", "-rjson", "-e",
@@ -308,6 +308,50 @@ class SiteTests(unittest.TestCase):
             for name in data["collections"]:
                 listing = Document(SITE / "collections" / collection_paths[name] / "index.html")
                 self.assertIn("/the-kind-galley" + permalink, listing.links)
+
+    def test_collection_pages_match_recipe_front_matter_and_removed_collection_is_absent(self):
+        collection_paths = {
+            "Quiches": "quiches",
+            "Soups & Stews": "soups-and-stews",
+            "Indian-Inspired": "indian-inspired",
+        }
+        expected = {slug: set() for slug in collection_paths.values()}
+        for path in Path("_recipes").glob("*.md"):
+            source = subprocess.check_output(
+                ["ruby", "-ryaml", "-rjson", "-e",
+                 'puts JSON.generate(YAML.safe_load(File.read(ARGV[0]).split("---", 3)[1]))', str(path)],
+                text=True,
+            )
+            recipe = json.loads(source)
+            recipe_url = "/the-kind-galley" + recipe["permalink"]
+            for name in recipe["collections"]:
+                expected[collection_paths[name]].add(recipe_url)
+
+        self.assertIn(
+            "/the-kind-galley/recipes/creamy-ginger-red-lentil-soup-with-gala-apple/",
+            expected["indian-inspired"],
+        )
+        self.assertIn(
+            "/the-kind-galley/recipes/sweet-potato-cauliflower-white-bean-stew/",
+            expected["soups-and-stews"],
+        )
+        for slug, recipe_urls in expected.items():
+            listing = Document(SITE / "collections" / slug / "index.html")
+            self.assertEqual(set(listing.card_images), recipe_urls, slug)
+
+        self.assertFalse((SITE / "collections" / "pressure-cooker").exists())
+        self.assertFalse((SITE / "pressure.html").exists())
+        sitemap = ET.parse(SITE / "sitemap.xml")
+        sitemap_urls = [
+            node.text for node in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
+        ]
+        self.assertFalse(any("pressure-cooker" in url for url in sitemap_urls))
+        for path in SITE.rglob("*.html"):
+            with self.subTest(page=str(path)):
+                text = path.read_text()
+                document = Document(text)
+                self.assertNotIn("Pressure Cooker", text)
+                self.assertFalse(any("pressure-cooker" in unquote(href) for href in document.hrefs))
 
     def test_feedback_link_only_on_recipe_pages(self):
         pages = list(SITE.rglob("*.html"))
@@ -384,12 +428,14 @@ class SiteTests(unittest.TestCase):
         ]
         self.assertEqual(sitemap_urls.count(url), 1)
 
-        pressure_cooker = Document(SITE / "collections" / "pressure-cooker" / "index.html")
         recipe_href = "/the-kind-galley/recipes/creamy-ginger-red-lentil-soup-with-gala-apple/"
-        self.assertTrue(any(
-            "Creamy Ginger Red Lentil Soup with Gala Apple" in text and href == recipe_href
-            for text, href in pressure_cooker.link_texts
-        ))
+        indian_collection = Document(SITE / "collections" / "indian-inspired" / "index.html")
+        soups_collection = Document(SITE / "collections" / "soups-and-stews" / "index.html")
+        self.assertTrue(any("Creamy Ginger Red Lentil Soup with Gala Apple" in text and href == recipe_href
+                            for text, href in indian_collection.link_texts))
+        stew_href = "/the-kind-galley/recipes/sweet-potato-cauliflower-white-bean-stew/"
+        self.assertTrue(any("Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill" in text and href == stew_href
+                            for text, href in soups_collection.link_texts))
         search_html = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('data-search="creamy ginger red lentil soup with gala apple', search_html)
         self.assertIn(f'href="{recipe_href}"', search_html)

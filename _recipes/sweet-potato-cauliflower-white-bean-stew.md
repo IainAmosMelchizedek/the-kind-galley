@@ -3,7 +3,6 @@ title: Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill
 permalink: /recipes/sweet-potato-cauliflower-white-bean-stew/
 collections:
   - Soups & Stews
-  - Pressure Cooker
 image: /images/Vegetable Stew with Dill.png
 image_alt: Sweet potato, cauliflower and white beans in broth with zucchini and fresh dill.
 yield: About 4 servings
