@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import subprocess
 import unittest
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 import xml.etree.ElementTree as ET
 
 from PIL import Image
@@ -25,6 +25,7 @@ class Document(HTMLParser):
         self.title = ""
         self.in_title = False
         self.links = []
+        self.hrefs = []
         self.in_head = False
         self.head_links = []
         self.head_meta = []
@@ -52,6 +53,8 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if attrs.get("href"):
+            self.hrefs.append(attrs["href"])
         if tag == "header" and attrs.get("class") == "site-header":
             self.in_header = True
         if self.in_header and tag == "p" and attrs.get("class") == "site-byline":
@@ -431,7 +434,8 @@ class SiteTests(unittest.TestCase):
     def test_informational_pages_and_footer_copy(self):
         footer = [
             "Original writing © 2027 Iain Melchizedek.",
-            'Built with <a href="https://github.com/clarklab/chowdown?utm_source=chatgpt.com">Chowdown</a> · <a href="https://github.com/clarklab/chowdown/blob/gh-pages/LICENSE?utm_source=chatgpt.com">Chowdown license</a>',
+            'Designed and deployed by <a href="https://safe-passage-strategies.com/">Safe Passage Strategies</a>.',
+            'Built with <a href="https://github.com/clarklab/chowdown">Chowdown</a> · <a href="https://github.com/clarklab/chowdown/blob/gh-pages/LICENSE">Chowdown license</a>',
         ]
         homepage = (SITE / "index.html").read_text()
         recipe = next(SITE.glob("recipes/*/index.html")).read_text()
@@ -441,6 +445,18 @@ class SiteTests(unittest.TestCase):
             self.assertNotIn("All rights reserved", document)
             parsed = Document(document)
             self.assertIn(("Disclaimer", "/the-kind-galley/disclaimer/"), parsed.link_texts)
+        pages = list(SITE.rglob("*.html"))
+        self.assertTrue(pages)
+        for page in pages:
+            with self.subTest(page=str(page)):
+                text = page.read_text()
+                parsed = Document(text)
+                for href in parsed.hrefs:
+                    self.assertNotIn("utm_source", unquote(href).casefold())
+                if page.name != GOOGLE_FILENAME:
+                    footer_text = text.split('<footer class="site-footer">', 1)[1].split("</footer>", 1)[0]
+                    positions = [footer_text.index(line) for line in footer]
+                    self.assertEqual(positions, sorted(positions))
         disclaimer = (SITE / "disclaimer" / "index.html").read_text()
         about = (SITE / "about-the-cook" / "index.html").read_text()
         self.assertIn("Your oven has its own opinion.", disclaimer)
