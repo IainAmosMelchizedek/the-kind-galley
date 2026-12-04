@@ -5,7 +5,7 @@
       {% assign found = true %}
       <li data-recipe data-search="{{ recipe.title | append: ' ' | append: recipe.ingredients | escape | downcase }}">
         <a class="recipe-card" href="{{ recipe.url | relative_url }}">
-          {% if recipe.image %}<img class="recipe-card-image" src="{{ recipe.image | relative_url | replace: ' ', '%20' }}" alt="{{ recipe.image_alt | escape }}">{% endif %}
+          {% if recipe.image %}<img class="recipe-card-image" src="{{ recipe.image | web_image | relative_url | replace: ' ', '%20' }}" alt="{{ recipe.image_alt | escape }}">{% endif %}
           <span class="card-label">Recipe</span>
           <span class="card-title">{{ recipe.title | escape }}</span>
           {% if recipe.yield %}<span class="card-meta">{{ recipe.yield | escape }}</span>{% endif %}

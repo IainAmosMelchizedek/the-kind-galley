@@ -7,7 +7,7 @@ layout: default
     <h1>{{ page.title | escape }}</h1>
     <p class="recipe-meta">By <a href="{{ '/about-the-cook/' | relative_url }}">{{ site.author | escape }}</a>{% if page.yield %} <span aria-hidden="true"> / </span> {{ page.yield | escape }}{% endif %}</p>
     {% if page.summary %}<p class="recipe-description">{{ page.summary | escape }}</p>{% endif %}
-    {% if page.image %}<img class="recipe-image" src="{{ page.image | relative_url | replace: ' ', '%20' }}" alt="{{ page.image_alt | escape }}">{% endif %}
+    {% if page.image %}<img class="recipe-image" src="{{ page.image | web_image | relative_url | replace: ' ', '%20' }}" alt="{{ page.image_alt | escape }}">{% endif %}
   </header>
   <div class="recipe-body">
     <section aria-labelledby="ingredients">

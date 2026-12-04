@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.parse import unquote
@@ -40,9 +41,9 @@ class LiveImageTests(unittest.TestCase):
         )
         self.assertEqual(document.images, ["/images/recipe.png"])
 
-    def test_build_discovers_all_recipe_and_profile_images(self):
+    def test_build_discovers_all_displayed_and_structured_data_images(self):
         urls = module.image_urls()
-        self.assertEqual(len(urls), 7)
+        self.assertGreaterEqual(len(urls), 14)
         for name in ("cover.png",
                      "Vegetable Stew with Dill.png",
                      "portrait.png",
@@ -51,18 +52,45 @@ class LiveImageTests(unittest.TestCase):
                      "zucchini-mushroom-feta-quiche.png",
                      "Steaming Golden Lentil Soup with Ginger.png"):
             self.assertIn(f"{module.ORIGIN}{module.BASE_PATH}images/{name.replace(' ', '%20')}", urls)
+            self.assertIn(f"{module.ORIGIN}{module.BASE_PATH}images/web/{name.replace(' ', '%20')}.webp", urls)
 
     def test_verify_requires_original_bytes_and_correct_content_type(self):
-        url = module.image_urls()[0]
-        content = (module.SITE / unquote(url.split(module.BASE_PATH, 1)[1])).read_bytes()
-        with patch.object(module, "urlopen", return_value=Response(content, "image/png")):
-            module.verify_image(url)
-        for body, content_type in ((b"incorrect", "image/png"), (content, "image/webp")):
-            with self.subTest(content_type=content_type, correct_bytes=body == content), \
-                 patch.object(module, "urlopen", return_value=Response(body, content_type)), \
-                 patch.object(module.time, "sleep"):
-                with self.assertRaisesRegex(RuntimeError, "Live image verification failed"):
+        for url in (module.image_urls()[0], next(u for u in module.image_urls() if "/images/web/" in u)):
+            content = (module.SITE / unquote(url.split(module.BASE_PATH, 1)[1])).read_bytes()
+            expected_type = "image/webp" if url.endswith(".webp") else "image/png"
+            with patch.object(module, "urlopen", return_value=Response(content, expected_type)):
+                module.verify_image(url)
+            for body, content_type in ((b"incorrect", expected_type), (content, "text/plain")):
+                with self.subTest(url=url, content_type=content_type, correct_bytes=body == content), \
+                     patch.object(module, "urlopen", return_value=Response(body, content_type)), \
+                     patch.object(module.time, "sleep"):
+                    with self.assertRaisesRegex(RuntimeError, "Live image verification failed"):
+                        module.verify_image(url)
+            response = Response(content, expected_type)
+            response.status = 404
+            with patch.object(module, "urlopen", return_value=response), patch.object(module.time, "sleep"):
+                with self.assertRaisesRegex(RuntimeError, "HTTP 404"):
                     module.verify_image(url)
+
+    def test_displayed_photo_must_be_a_small_existing_webp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            (site / "sitemap.xml").write_text(
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                f'<url><loc>{module.ORIGIN}{module.BASE_PATH}</loc></url></urlset>')
+            page = site / "index.html"
+            image = site / "images/web/photo.png.webp"
+            image.parent.mkdir(parents=True)
+            with patch.object(module, "SITE", site):
+                page.write_text(f'<img src="{module.BASE_PATH}images/photo.png">')
+                with self.assertRaisesRegex(ValueError, "not a local WebP"):
+                    module.image_urls()
+                page.write_text(f'<img src="{module.BASE_PATH}images/web/photo.png.webp">')
+                with self.assertRaises(FileNotFoundError):
+                    module.image_urls()
+                image.write_bytes(b"x" * (module.MAX_DISPLAY_BYTES + 1))
+                with self.assertRaisesRegex(ValueError, "exceeds"):
+                    module.image_urls()
 
 
 if __name__ == "__main__":

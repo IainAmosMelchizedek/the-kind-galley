@@ -25,6 +25,11 @@ jobs:
         with:
           ruby-version: "3.3"
           bundler-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image build dependency
+        run: python3 -m pip install -r requirements.txt
       - name: Validate recipes and build
         run: |
           bundle exec ruby scripts/validate_recipes.rb

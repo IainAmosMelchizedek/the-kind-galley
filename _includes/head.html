@@ -4,6 +4,7 @@
   <title>{% if page.html_title %}{{ page.html_title | escape }}{% elsif page.title %}{{ page.title | escape }} | {% endif %}{% unless page.html_title %}{{ site.title | escape }}{% endunless %}</title>
   <meta name="description" content="{{ page.description | default: site.description | escape }}">
   {% if page.url == '/' %}<meta name="author" content="{{ site.author | escape }}"><meta name="google-site-verification" content="zaZms79SdYBxMzrCkqqgAqxLsBOt6brNUbDQh0c5QlU" />{% endif %}
+  {% if page.url == '/' %}<link rel="preload" as="image" href="{{ '/images/cover.png' | web_image | relative_url }}" fetchpriority="high">{% endif %}
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   <link rel="icon" href="{{ '/assets/favicon/favicon.ico' | relative_url }}" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon/favicon.svg' | relative_url }}">

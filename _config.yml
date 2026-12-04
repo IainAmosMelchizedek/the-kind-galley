@@ -18,6 +18,7 @@ defaults:
 exclude:
   - Gemfile
   - Gemfile.lock
+  - requirements.txt
   - README.md
   - UPSTREAM-LICENSE
   - scripts

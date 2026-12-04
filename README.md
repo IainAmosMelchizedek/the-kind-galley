@@ -8,10 +8,11 @@ reserved.
 
 ## Local development
 
-Install Ruby and Bundler, then from the repository root:
+Install Ruby, Bundler, and Python 3, then from the repository root:
 
 ```sh
 bundle install
+python3 -m pip install -r requirements.txt
 bundle exec ruby scripts/validate_recipes.rb
 bundle exec jekyll build
 bundle exec ruby scripts/verify_google.rb
@@ -25,6 +26,9 @@ uses the production origin and base path in `_config.yml`. Use one Markdown
 file in `_recipes` per dish. Keep its explicit permalink unchanged when editing
 or moving it between collections. The validator describes required fields and
 rejects invalid collection names, duplicate permalinks, and missing photos.
+The build generates WebP copies of photos in `_site/images/web/` (at most
+1600 pixels wide and 400,000 bytes), leaving the source images unchanged.
+Filenames include the original extension to avoid collisions.
 The optional `notes` and `next_time` fields distinguish kitchen notes from
 considered variations. Recipe yield is optional. The verification check pins
 the original Google file and ensures the homepage verification tag remains.

@@ -217,7 +217,8 @@ class SiteTests(unittest.TestCase):
         }
         for slug, image in expected.items():
             document = Document(SITE / "recipes" / slug / "index.html")
-            self.assertEqual(document.images[0]["src"], f"/the-kind-galley{quote(image, safe='/')}")
+            display_image = image.replace("/images/", "/images/web/", 1) + ".webp"
+            self.assertEqual(document.images[0]["src"], f"/the-kind-galley{quote(display_image, safe='/')}")
             self.assertEqual(json.loads(document.json)["image"], f"{BASE}{quote(image, safe='/')}")
 
     def test_sitemap_canonicals_and_footer_links(self):
@@ -285,7 +286,7 @@ class SiteTests(unittest.TestCase):
             if image:
                 self.assertEqual(recipe["image"], BASE + quote(image, safe="/"), str(path))
                 self.assertEqual(len(document.images), 1, str(path))
-                encoded_image = quote(image, safe="/")
+                encoded_image = quote(image.replace("/images/", "/images/web/", 1) + ".webp", safe="/")
                 self.assertEqual(document.images[0]["src"], "/the-kind-galley" + encoded_image, str(path))
                 self.assertEqual(document.images[0]["alt"], data["image_alt"], str(path))
                 self.assertEqual((SITE / image.lstrip("/")).read_bytes(), Path(image.lstrip("/")).read_bytes(), str(path))
@@ -347,7 +348,7 @@ class SiteTests(unittest.TestCase):
             f"{BASE}/images/Steaming%20Golden%20Lentil%20Soup%20with%20Ginger.png",
         )
         self.assertEqual(document.images[0]["src"],
-                         "/the-kind-galley/images/Steaming%20Golden%20Lentil%20Soup%20with%20Ginger.png")
+                         "/the-kind-galley/images/web/Steaming%20Golden%20Lentil%20Soup%20with%20Ginger.png.webp")
         sitemap = ET.parse(SITE / "sitemap.xml")
         sitemap_urls = [
             element.text
@@ -393,7 +394,9 @@ class SiteTests(unittest.TestCase):
         homepage = (SITE / "index.html").read_text()
         document = Document(homepage)
         hero = homepage.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
-        self.assertIn("--hero-image: url('/the-kind-galley/images/cover.png')", homepage)
+        self.assertIn("--hero-image: url('/the-kind-galley/images/web/cover.png.webp')", homepage)
+        self.assertIn({"rel": "preload", "as": "image", "href": "/the-kind-galley/images/web/cover.png.webp",
+                       "fetchpriority": "high"}, document.head_links)
         self.assertTrue(Path("images/cover.png").is_file())
         self.assertIn("A collection for the table", hero)
         self.assertIn("<h1>The Kind Galley</h1>", hero)
@@ -449,7 +452,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(about.count('<meta name="description" content="Vegetarian recipes from Iain’s kitchen.">'), 1)
         self.assertIn("<em>koans, short stories, and creative pieces drawn from real encounters and lived experience</em>", about)
         self.assertEqual(len(about_document.images), 1)
-        self.assertEqual(about_document.images[0]["src"], "/the-kind-galley/images/portrait.png")
+        self.assertEqual(about_document.images[0]["src"], "/the-kind-galley/images/web/portrait.png.webp")
         self.assertEqual(about_document.images[0]["alt"], "Iain Melchizedek holding a small dog.")
         profile = json.loads(about_document.json)
         self.assertEqual(profile["@type"], "ProfilePage")

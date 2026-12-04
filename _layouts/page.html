@@ -4,7 +4,7 @@ layout: default
 <header class="page-heading">
   <p class="eyebrow">The Kind Galley</p>
   <h1>{{ page.title | escape }}</h1>
-  {% if page.portrait %}<img class="profile-portrait" src="{{ page.portrait | relative_url | replace: ' ', '%20' }}" alt="{{ page.portrait_alt | escape }}">{% endif %}
+  {% if page.portrait %}<img class="profile-portrait" src="{{ page.portrait | web_image | relative_url | replace: ' ', '%20' }}" alt="{{ page.portrait_alt | escape }}">{% endif %}
 </header>
 {% if page.profile_schema %}
 <script type="application/ld+json">

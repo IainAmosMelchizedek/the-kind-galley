@@ -1,4 +1,4 @@
-"""Verify deployed recipe and profile images match their built files."""
+"""Verify deployed displayed and structured-data images match their built files."""
 
 import hashlib
 import json
@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 ORIGIN = "https://iainamosmelchizedek.github.io"
 BASE_PATH = "/the-kind-galley/"
 SITE = Path("_site")
+MAX_DISPLAY_BYTES = 400_000
 
 
 class RecipeData(HTMLParser):
@@ -54,7 +55,7 @@ class RecipeData(HTMLParser):
 
 
 def image_urls():
-    """Collect image URLs from rendered cards and recipe or profile structured data."""
+    """Collect displayed and structured-data images from every sitemap page."""
     namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
     root = ET.parse(SITE / "sitemap.xml").getroot()
     urls = set()
@@ -66,11 +67,19 @@ def image_urls():
         local_page = SITE / page_url[len(prefix):] / "index.html"
         document = RecipeData()
         document.feed(local_page.read_text(encoding="utf-8"))
-        for image in document.background_images:
-            urls.add(urljoin(ORIGIN, image.replace(" ", "%20")))
-        for image in document.images:
-            if image.startswith(BASE_PATH):
-                urls.add(ORIGIN + image.replace(" ", "%20"))
+        for image in document.background_images + document.images:
+            url = urljoin(page_url, image.replace(" ", "%20"))
+            parsed = urlparse(url)
+            if (parsed.scheme != "https" or parsed.netloc != urlparse(ORIGIN).netloc
+                    or not parsed.path.startswith(BASE_PATH + "images/web/")
+                    or not parsed.path.lower().endswith(".webp")):
+                raise ValueError(f"Displayed photo is not a local WebP: {url}")
+            path = SITE / unquote(parsed.path.removeprefix(BASE_PATH))
+            if path.stat().st_size > MAX_DISPLAY_BYTES:
+                raise ValueError(f"Displayed photo exceeds {MAX_DISPLAY_BYTES} bytes: {url}")
+            urls.add(url)
+            original_path = parsed.path.replace(BASE_PATH + "images/web/", BASE_PATH + "images/", 1).removesuffix(".webp")
+            urls.add(ORIGIN + original_path)
         if document.json:
             structured_data = json.loads(document.json)
             if structured_data.get("@type") == "Recipe" and structured_data.get("image"):
