@@ -31,6 +31,7 @@ layout: default
     {% elsif page.next_time %}
     <section class="kitchen-note"><h2>Next time I’d&hellip;</h2><p>{{ page.next_time | escape }}</p></section>
     {% endif %}
+    <p class="recipe-feedback">Made this? <a href="mailto:kindgalley@gmail.com?subject={{ 'The Kind Galley: ' | append: page.title | url_encode | replace: '+', '%20' }}">Tell me how it went</a>.</p>
   </div>
   {% capture structured_data %}
   {

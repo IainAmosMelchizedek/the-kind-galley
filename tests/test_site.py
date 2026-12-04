@@ -309,6 +309,29 @@ class SiteTests(unittest.TestCase):
                 listing = Document(SITE / "collections" / collection_paths[name] / "index.html")
                 self.assertIn("/the-kind-galley" + permalink, listing.links)
 
+    def test_feedback_link_only_on_recipe_pages(self):
+        pages = list(SITE.rglob("*.html"))
+        self.assertTrue(pages)
+        recipes = 0
+        for path in pages:
+            with self.subTest(page=str(path)):
+                document = Document(path)
+                schema = json.loads(document.json) if document.json else {}
+                links = [(text, href) for text, href in document.link_texts
+                         if text == "Tell me how it went" or
+                         (href and href.lower().startswith("mailto:kindgalley@gmail.com"))]
+                if schema.get("@type") == "Recipe":
+                    recipes += 1
+                    subject = quote("The Kind Galley: " + schema["name"], safe="")
+                    href = "mailto:kindgalley@gmail.com?subject=" + subject
+                    self.assertEqual(links, [("Tell me how it went", href)])
+                    self.assertIn(f'Made this? <a href="{href}">Tell me how it went</a>.', path.read_text())
+                    self.assertNotIn("aggregateRating", schema)
+                    self.assertNotIn("review", schema)
+                else:
+                    self.assertEqual(links, [])
+        self.assertGreater(recipes, 0)
+
     def test_ginger_lentil_soup_is_published_everywhere_with_exact_content(self):
         url = f"{BASE}/recipes/creamy-ginger-red-lentil-soup-with-gala-apple/"
         ingredients = [

@@ -77,6 +77,9 @@ input { font: inherit; padding: .7rem; width: 100%; border: 1px solid var(--navy
 .recipe-image { max-width: 100%; height: auto; }
 .recipe-body { max-width: var(--reading-width); font-size: var(--body); }
 .recipe-body section { margin-top: 3rem; }
+.recipe-feedback { margin-top: 2rem; }
+.recipe-feedback a { text-decoration: none; }
+.recipe-feedback a:hover, .recipe-feedback a:focus-visible { text-decoration: underline; }
 .ingredient-list, .direction-list { padding-left: 1.6rem; }
 .ingredient-list li, .direction-list li { padding-left: .4rem; margin-bottom: .85rem; }
 .direction-list li::marker { color: #85442d; font-weight: 800; }
