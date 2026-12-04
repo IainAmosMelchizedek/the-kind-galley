@@ -133,7 +133,7 @@ class Document(HTMLParser):
 class SiteTests(unittest.TestCase):
     def test_header_logo_and_byline_on_every_page(self):
         prefix = "/the-kind-galley/"
-        logo = "assets/logo/kind-galley-lockup-full-dark.svg"
+        logo = "assets/logo/kind-galley-header.svg"
         self.assertTrue((SITE / logo).is_file())
         pages = [path for path in SITE.rglob("*.html") if path.name != GOOGLE_FILENAME]
         self.assertTrue(pages)
@@ -143,7 +143,7 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(document.header_logo_images, [
                     (prefix, "site-logo", {
                         "src": prefix + logo, "alt": "The Kind Galley",
-                        "width": "1062", "height": "244",
+                        "width": "1047", "height": "164",
                     }),
                 ])
                 self.assertEqual(document.byline_text, "Vegetarian recipes by Iain Melchizedek")
