@@ -32,6 +32,14 @@ class Response:
 
 
 class LiveImageTests(unittest.TestCase):
+    def test_header_logo_is_not_treated_as_a_recipe_image(self):
+        document = module.RecipeData()
+        document.feed(
+            '<header class="site-header"><img src="/assets/logo/logo.svg"></header>'
+            '<main><img src="/images/recipe.png"></main>'
+        )
+        self.assertEqual(document.images, ["/images/recipe.png"])
+
     def test_build_discovers_all_recipe_and_profile_images(self):
         urls = module.image_urls()
         self.assertEqual(len(urls), 7)

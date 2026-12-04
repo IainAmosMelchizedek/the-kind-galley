@@ -22,7 +22,8 @@ a:focus-visible, input:focus-visible { outline: .2rem solid var(--copper); outli
 .site-header { background: var(--navy); color: var(--cream); }
 .header-inner, .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.25rem; }
 .brand { min-width: 0; }
-.site-name, .footer-name { font-family: Georgia, serif; font-size: 1.5rem; font-weight: 700; text-decoration: none; }
+.site-logo img { display: block; height: 64px; width: auto; }
+.footer-name { font-family: Georgia, serif; font-size: 1.5rem; font-weight: 700; text-decoration: none; }
 .site-byline { margin: 0; font-size: .9rem; }
 .site-byline a { font-weight: 700; }
 nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
@@ -80,6 +81,9 @@ input { font: inherit; padding: .7rem; width: 100%; border: 1px solid var(--navy
 .upstream-credit { font-size: .9rem; }
 @media (min-width: 48rem) {
   .recipe-body { font-size: 1.15rem; }
+}
+@media (max-width: 639px) {
+  .site-logo img { height: 44px; }
 }
 @media (max-width: 40rem) {
   .hero {

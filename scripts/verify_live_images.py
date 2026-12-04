@@ -23,16 +23,19 @@ class RecipeData(HTMLParser):
     def __init__(self):
         super().__init__()
         self.in_json = False
+        self.in_site_header = False
         self.json = ""
         self.images = []
         self.background_images = []
 
     def handle_starttag(self, tag, attrs):
+        if tag == "header" and dict(attrs).get("class") == "site-header":
+            self.in_site_header = True
         style = dict(attrs).get("style", "")
         match = re.search(r"--hero-image:\s*url\(['\"]?([^'\")]+)", style)
         if match:
             self.background_images.append(match.group(1))
-        if tag == "img":
+        if tag == "img" and not self.in_site_header:
             image = dict(attrs).get("src")
             if image:
                 self.images.append(image)
@@ -44,6 +47,8 @@ class RecipeData(HTMLParser):
             self.json += data
 
     def handle_endtag(self, tag):
+        if tag == "header":
+            self.in_site_header = False
         if tag == "script":
             self.in_json = False
 

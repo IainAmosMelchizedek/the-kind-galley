@@ -27,6 +27,12 @@ class Document(HTMLParser):
         self.head_links = []
         self.head_meta = []
         self.images = []
+        self.in_header = False
+        self.header_logo_images = []
+        self.link_class = None
+        self.in_byline = False
+        self.byline_text = ""
+        self.byline_links = []
         self.card_images = {}
         self.current_link = None
         self.link_texts = []
@@ -44,6 +50,10 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "header" and attrs.get("class") == "site-header":
+            self.in_header = True
+        if self.in_header and tag == "p" and attrs.get("class") == "site-byline":
+            self.in_byline = True
         if tag == "head":
             self.in_head = True
         if self.in_head and tag == "link":
@@ -62,8 +72,12 @@ class Document(HTMLParser):
             self.anchor_href = attrs.get("href")
             self.anchor_text = ""
             self.current_link = attrs.get("href")
+            self.link_class = attrs.get("class")
         if tag == "img":
-            self.images.append(attrs)
+            if self.in_header:
+                self.header_logo_images.append((self.current_link, self.link_class, attrs))
+            else:
+                self.images.append(attrs)
             if self.current_link and attrs.get("class") == "recipe-card-image":
                 self.card_images[self.current_link] = attrs
         if tag == "script" and attrs.get("type") == "application/ld+json":
@@ -74,6 +88,10 @@ class Document(HTMLParser):
             self.item = ""
 
     def handle_endtag(self, tag):
+        if tag == "header" and self.in_header:
+            self.in_header = False
+        if tag == "p" and self.in_byline:
+            self.in_byline = False
         if tag == "head":
             self.in_head = False
         if tag == "script":
@@ -82,10 +100,13 @@ class Document(HTMLParser):
             self.in_title = False
         if tag == "a" and self.anchor_href is not None:
             self.link_texts.append((self.anchor_text.strip(), self.anchor_href))
+            if self.in_byline:
+                self.byline_links.append((self.anchor_text.strip(), self.anchor_href))
             if self.active_nav is not None:
                 self.nav_links[self.active_nav].append((self.anchor_text.strip(), self.anchor_href))
             self.anchor_href = None
             self.current_link = None
+            self.link_class = None
         if tag == "nav":
             self.active_nav = None
         if tag == "li" and self.item is not None:
@@ -95,6 +116,8 @@ class Document(HTMLParser):
             self.list_name = None
 
     def handle_data(self, data):
+        if self.in_byline:
+            self.byline_text += data
         if self.in_json:
             self.json += data
         else:
@@ -108,6 +131,26 @@ class Document(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_header_logo_and_byline_on_every_page(self):
+        prefix = "/the-kind-galley/"
+        logo = "assets/logo/kind-galley-lockup-full-dark.svg"
+        self.assertTrue((SITE / logo).is_file())
+        pages = [path for path in SITE.rglob("*.html") if path.name != GOOGLE_FILENAME]
+        self.assertTrue(pages)
+        for page in pages:
+            with self.subTest(page=str(page)):
+                document = Document(page)
+                self.assertEqual(document.header_logo_images, [
+                    (prefix, "site-logo", {
+                        "src": prefix + logo, "alt": "The Kind Galley",
+                        "width": "1062", "height": "244",
+                    }),
+                ])
+                self.assertEqual(document.byline_text, "Vegetarian recipes by Iain Melchizedek")
+                self.assertEqual(document.byline_links, [
+                    ("Iain Melchizedek", prefix + "about-the-cook/"),
+                ])
+
     def test_favicons_and_manifest_on_every_page(self):
         prefix = "/the-kind-galley/"
         expected_links = [
