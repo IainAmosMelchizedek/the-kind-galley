@@ -1,0 +1,9 @@
+.profile-page { max-width: 60rem; margin-inline: auto; }
+.profile-layout { display: grid; gap: 2rem; }
+.profile-page .profile-portrait { width: 100%; max-width: 240px; max-height: none; margin: 0 auto; border-radius: 12px; box-shadow: 0 .4rem 1.2rem rgb(24 43 53 / 16%); }
+.profile-bio { max-width: 75ch; font-size: var(--body); }
+@media (min-width: 640px) {
+  .profile-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
+  .profile-photo { position: sticky; top: 8rem; }
+  .profile-page .profile-portrait { max-width: 320px; margin: 0; }
+}

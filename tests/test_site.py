@@ -10,6 +10,8 @@ import unittest
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
+from PIL import Image
+
 SITE = Path("_site")
 BASE = "https://iainamosmelchizedek.github.io/the-kind-galley"
 GOOGLE_FILENAME = "google5462567198b330d1.html"
@@ -454,6 +456,23 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(len(about_document.images), 1)
         self.assertEqual(about_document.images[0]["src"], "/the-kind-galley/images/web/portrait.png.webp")
         self.assertEqual(about_document.images[0]["alt"], "Iain Melchizedek holding a small dog.")
+        image = about_document.images[0]
+        with Image.open(SITE / image["src"].removeprefix("/the-kind-galley/")) as portrait:
+            self.assertEqual((int(image["width"]), int(image["height"])), portrait.size)
+            self.assertEqual(portrait.format, "WEBP")
+        self.assertEqual(image["loading"], "eager")
+        self.assertEqual(image["fetchpriority"], "high")
+        preload = {"rel": "preload", "as": "image", "href": image["src"], "fetchpriority": "high"}
+        self.assertIn(preload, about_document.head_links)
+        css = Path("assets/profile.css").read_bytes()
+        self.assertEqual((SITE / "assets/profile.css").read_bytes(), css)
+        version = hashlib.sha256(css).hexdigest()[:16]
+        profile_stylesheet = {"rel": "stylesheet", "href": f"/the-kind-galley/assets/profile.css?v={version}"}
+        self.assertIn(profile_stylesheet, about_document.head_links)
+        for page in SITE.rglob("*.html"):
+            if page != SITE / "about-the-cook" / "index.html":
+                self.assertNotIn(preload, Document(page).head_links, str(page))
+                self.assertNotIn(profile_stylesheet, Document(page).head_links, str(page))
         profile = json.loads(about_document.json)
         self.assertEqual(profile["@type"], "ProfilePage")
         self.assertEqual(profile["url"], f"{BASE}/about-the-cook/")

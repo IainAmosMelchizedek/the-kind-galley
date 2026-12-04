@@ -1,5 +1,5 @@
 ---
-layout: page
+layout: profile
 title: About the Cook
 permalink: /about-the-cook/
 html_title: About Iain Melchizedek | The Kind Galley

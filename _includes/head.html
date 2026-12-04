@@ -4,7 +4,7 @@
   <title>{% if page.html_title %}{{ page.html_title | escape }}{% elsif page.title %}{{ page.title | escape }} | {% endif %}{% unless page.html_title %}{{ site.title | escape }}{% endunless %}</title>
   <meta name="description" content="{{ page.description | default: site.description | escape }}">
   {% if page.url == '/' %}<meta name="author" content="{{ site.author | escape }}"><meta name="google-site-verification" content="zaZms79SdYBxMzrCkqqgAqxLsBOt6brNUbDQh0c5QlU" />{% endif %}
-  {% if page.url == '/' %}<link rel="preload" as="image" href="{{ '/images/cover.png' | web_image | relative_url }}" fetchpriority="high">{% endif %}
+  {% if page.url == '/' %}<link rel="preload" as="image" href="{{ '/images/cover.png' | web_image | relative_url }}" fetchpriority="high">{% endif %}{% if page.url == '/about-the-cook/' %}<link rel="preload" as="image" href="{{ page.portrait | web_image | relative_url | replace: ' ', '%20' }}" fetchpriority="high">{% endif %}
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   <link rel="icon" href="{{ '/assets/favicon/favicon.ico' | relative_url }}" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon/favicon.svg' | relative_url }}">
@@ -13,5 +13,5 @@
   <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/favicon/apple-touch-icon.png' | relative_url }}">
   <link rel="manifest" href="{{ '/site.webmanifest' | relative_url }}">
   <meta name="theme-color" content="#182b35">
-  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.stylesheet_version }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.stylesheet_version }}">{% if page.url == '/about-the-cook/' %}<link rel="stylesheet" href="{{ '/assets/profile.css' | relative_url }}?v={{ site.profile_stylesheet_version }}">{% endif %}
 </head>

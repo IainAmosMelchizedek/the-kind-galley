@@ -1,0 +1,30 @@
+---
+layout: default
+---
+<div class="profile-page">
+  <header class="page-heading">
+    <p class="eyebrow">The Kind Galley</p>
+    <h1>{{ page.title | escape }}</h1>
+  </header>
+{% if page.profile_schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "url": {{ page.url | absolute_url | jsonify }},
+  "mainEntity": {
+    "@type": "Person",
+    "@id": {{ page.url | append: '#person' | absolute_url | jsonify }},
+    "name": "Iain Melchizedek",
+    "url": {{ page.url | absolute_url | jsonify }},
+    "image": {{ page.portrait | absolute_url | replace: ' ', '%20' | jsonify }},
+    "sameAs": ["https://iainmelchizedek.link/", "https://livedhistory.org/", "https://livedhistory.org/about/"]
+  }
+}
+</script>
+{% endif %}
+  <div class="profile-layout">
+    <div class="profile-photo"><img class="profile-portrait" src="{{ page.portrait | web_image | relative_url | replace: ' ', '%20' }}" alt="{{ page.portrait_alt | escape }}" width="788" height="1248" loading="eager" fetchpriority="high"></div>
+    <div class="profile-bio">{{ content }}</div>
+  </div>
+</div>
