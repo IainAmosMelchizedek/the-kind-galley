@@ -41,6 +41,16 @@ class IssueRecipeTests(unittest.TestCase):
         _, questions = module.make_recipe(data, 9)
         self.assertTrue(any("listed collections" in question for question in questions))
 
+    def test_beyond_the_pot_collection_and_equipment_note_are_preserved(self):
+        data = {"Recipe title": "Oven Loaf", "Ingredients": "- 1 cup flour",
+                "Directions": "1. Bake it.", "Collections": "- [x] Beyond the Pot",
+                "Equipment": "Made in the oven, not the Instant Pot.",
+                "Publication confirmation": "- [x] " + module.CONFIRMATION}
+        recipe, questions = module.make_recipe(data, 10)
+        self.assertEqual(questions, [])
+        self.assertEqual(recipe["collections"], ["Beyond the Pot"])
+        self.assertEqual(recipe["equipment"], "Made in the oven, not the Instant Pot.")
+
 
 if __name__ == "__main__":
     unittest.main()

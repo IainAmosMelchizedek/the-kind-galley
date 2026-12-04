@@ -5,6 +5,7 @@ layout: default
   <header class="recipe-heading">
     <p class="eyebrow">From Iain’s kitchen</p>
     <h1>{{ page.title | escape }}</h1>
+    {% if page.equipment %}<p class="equipment-note">{{ page.equipment | escape }}</p>{% endif %}
     <p class="recipe-meta">By <a href="{{ '/about-the-cook/' | relative_url }}">{{ site.author | escape }}</a>{% if page.yield %} <span aria-hidden="true"> / </span> {{ page.yield | escape }}{% endif %}</p>
     {% if page.summary %}<p class="recipe-description">{{ page.summary | escape }}</p>{% endif %}
     {% if page.image %}<img class="recipe-image" src="{{ page.image | web_image | relative_url | replace: ' ', '%20' }}" alt="{{ page.image_alt | escape }}">{% endif %}

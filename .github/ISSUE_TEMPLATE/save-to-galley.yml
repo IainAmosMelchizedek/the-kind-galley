@@ -31,6 +31,12 @@ body:
         - label: Quiches
         - label: Soups & Stews
         - label: Indian-Inspired
+        - label: Beyond the Pot
+  - type: input
+    id: equipment
+    attributes:
+      label: Equipment
+      description: Optional note for a recipe not made in the Instant Pot.
   - type: textarea
     id: notes
     attributes:

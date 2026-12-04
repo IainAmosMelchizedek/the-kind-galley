@@ -16,4 +16,6 @@ directions:
   -
 notes:
 next_time:
+# Optional equipment note shown below the recipe title.
+equipment:
 ---

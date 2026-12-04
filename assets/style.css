@@ -74,6 +74,7 @@ h3 { font-size: 1.3rem; }
 label { display: block; font-weight: 700; margin-bottom: .4rem; }
 input { font: inherit; padding: .7rem; width: 100%; border: 1px solid var(--navy); background: white; }
 .recipe-meta { font-weight: 650; }
+.equipment-note { margin: .5rem 0 1rem; color: var(--muted); font-size: .95em; }
 .recipe-image { max-width: 100%; height: auto; }
 .recipe-body { max-width: var(--reading-width); font-size: var(--body); }
 .recipe-body section { margin-top: 3rem; }

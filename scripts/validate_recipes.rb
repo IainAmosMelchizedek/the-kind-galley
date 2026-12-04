@@ -1,7 +1,7 @@
 require "yaml"
 require "set"
 
-allowed_collections = ["Quiches", "Soups & Stews", "Indian-Inspired"]
+allowed_collections = ["Quiches", "Soups & Stews", "Indian-Inspired", "Beyond the Pot"]
 permalinks = Set.new
 errors = []
 Dir.glob("_recipes/*.md").sort.each do |path|
@@ -26,6 +26,9 @@ Dir.glob("_recipes/*.md").sort.each do |path|
   end
   if recipe.key?("yield")
     errors << "#{path}: yield must be a nonempty string when supplied" unless recipe["yield"].is_a?(String) && !recipe["yield"].strip.empty?
+  end
+  if recipe.key?("equipment")
+    errors << "#{path}: equipment must be a nonempty string when supplied" unless recipe["equipment"].is_a?(String) && !recipe["equipment"].strip.empty?
   end
   %w[ingredients directions collections].each do |field|
     value = recipe[field]

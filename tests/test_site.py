@@ -5,7 +5,9 @@ import hashlib
 import html
 import json
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import unittest
 from urllib.parse import quote, unquote
 import xml.etree.ElementTree as ET
@@ -305,6 +307,10 @@ class SiteTests(unittest.TestCase):
             else:
                 self.assertNotIn("image", recipe)
                 self.assertEqual(document.images, [], str(path))
+            if "equipment" in data:
+                self.assertIn(f'<p class="equipment-note">{data["equipment"]}</p>', (SITE / permalink.strip("/") / "index.html").read_text())
+            else:
+                self.assertNotIn('class="equipment-note"', (SITE / permalink.strip("/") / "index.html").read_text())
             for name in data["collections"]:
                 listing = Document(SITE / "collections" / collection_paths[name] / "index.html")
                 self.assertIn("/the-kind-galley" + permalink, listing.links)
@@ -341,17 +347,87 @@ class SiteTests(unittest.TestCase):
 
         self.assertFalse((SITE / "collections" / "pressure-cooker").exists())
         self.assertFalse((SITE / "pressure.html").exists())
+        self.assertFalse((SITE / "collections" / "beyond-the-pot").exists())
         sitemap = ET.parse(SITE / "sitemap.xml")
         sitemap_urls = [
             node.text for node in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
         ]
         self.assertFalse(any("pressure-cooker" in url for url in sitemap_urls))
+        self.assertFalse(any("beyond-the-pot" in url for url in sitemap_urls))
+        recipes_page = SITE / "recipes" / "index.html"
+        self.assertNotIn("Beyond the Pot", recipes_page.read_text())
         for path in SITE.rglob("*.html"):
             with self.subTest(page=str(path)):
                 text = path.read_text()
                 document = Document(text)
                 self.assertNotIn("Pressure Cooker", text)
                 self.assertFalse(any("pressure-cooker" in unquote(href) for href in document.hrefs))
+                self.assertFalse(any("beyond-the-pot" in unquote(href) for href in document.hrefs))
+
+    def test_beyond_the_pot_builds_collection_page_card_and_sitemap_when_populated(self):
+        repository = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary)
+            for directory in ("_includes", "_layouts", "_plugins", "assets"):
+                shutil.copytree(repository / directory, source / directory,
+                                ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copy2(repository / "recipes.html", source / "recipes.html")
+            (source / "scripts").mkdir()
+            shutil.copy2(repository / "scripts" / "build_web_images.py", source / "scripts")
+            (source / "images").mkdir()
+            (source / "_config.yml").write_text(
+                "title: Test Galley\nurl: https://example.test\nbaseurl: /galley\n"
+                "markdown: kramdown\nplugins: [jekyll-sitemap]\n"
+                "collections:\n  recipes:\n    output: true\n"
+                "defaults:\n  - scope:\n      path: ''\n      type: recipes\n    values:\n      layout: recipe\n",
+                encoding="utf-8",
+            )
+            recipes = source / "_recipes"
+            recipes.mkdir()
+            (recipes / "oven-loaf.md").write_text(
+                "---\ntitle: Oven Loaf\npermalink: /recipes/oven-loaf/\n"
+                "collections: [Beyond the Pot]\n"
+                "equipment: Made in the oven, not the Instant Pot.\n"
+                "ingredients: [flour]\ndirections: [Bake it.]\n---\n",
+                encoding="utf-8",
+            )
+            (recipes / "pot-soup.md").write_text(
+                "---\ntitle: Pot Soup\npermalink: /recipes/pot-soup/\n"
+                "collections: [Soups & Stews]\ningredients: [beans]\n"
+                "directions: [Cook them.]\n---\n",
+                encoding="utf-8",
+            )
+            output = source / "_site"
+            build = subprocess.run(
+                ["bundle", "exec", "jekyll", "build", "--source", str(source),
+                 "--destination", str(output), "--config", str(source / "_config.yml")],
+                check=False, capture_output=True, text=True,
+            )
+            self.assertEqual(build.returncode, 0, build.stderr)
+
+            recipes_document = Document(output / "recipes" / "index.html")
+            route = "/galley/collections/beyond-the-pot/"
+            self.assertIn(route, recipes_document.links)
+            collection = output / "collections" / "beyond-the-pot" / "index.html"
+            self.assertTrue(collection.is_file())
+            collection_document = Document(collection)
+            self.assertIn("Recipes that leave the pot behind.", " ".join(collection_document.text))
+            self.assertEqual(
+                {href for _, href in collection_document.link_texts
+                 if href.startswith("/galley/recipes/") and href != "/galley/recipes/"},
+                {"/galley/recipes/oven-loaf/"},
+            )
+            sitemap = ET.parse(output / "sitemap.xml")
+            urls = [node.text for node in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+            self.assertIn("https://example.test/galley/collections/beyond-the-pot/", urls)
+
+            oven_recipe = (output / "recipes" / "oven-loaf" / "index.html").read_text()
+            self.assertIn('<h1>Oven Loaf</h1>', oven_recipe)
+            self.assertIn('<p class="equipment-note">Made in the oven, not the Instant Pot.</p>', oven_recipe)
+            self.assertLess(oven_recipe.index("</h1>"), oven_recipe.index('class="equipment-note"'))
+            self.assertLess(oven_recipe.index('class="equipment-note"'), oven_recipe.index("Ingredients"))
+            pot_recipe = (output / "recipes" / "pot-soup" / "index.html").read_text()
+            self.assertNotIn('class="equipment-note"', pot_recipe)
 
     def test_feedback_link_only_on_recipe_pages(self):
         pages = list(SITE.rglob("*.html"))

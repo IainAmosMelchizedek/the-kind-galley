@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import urllib.request
 
-COLLECTIONS = {"Quiches", "Soups & Stews", "Indian-Inspired"}
+COLLECTIONS = {"Quiches", "Soups & Stews", "Indian-Inspired", "Beyond the Pot"}
 CONFIRMATION = "These ingredients, quantities, and directions describe what I cooked and are complete."
 
 
@@ -39,6 +39,7 @@ def make_recipe(data, number):
     next_time = value(data, "Next time")
     image = value(data, "Photo path")
     image_alt = value(data, "Photo description")
+    equipment = value(data, "Equipment")
     questions = []
     if not title:
         questions.append("What is the recipe title?")
@@ -62,7 +63,8 @@ def make_recipe(data, number):
               "ingredients": ingredients, "directions": directions}
     if recipe_yield:
         recipe["yield"] = recipe_yield
-    for key, item in (("notes", notes), ("next_time", next_time), ("image", image), ("image_alt", image_alt)):
+    for key, item in (("notes", notes), ("next_time", next_time), ("image", image), ("image_alt", image_alt),
+                      ("equipment", equipment)):
         if item:
             recipe[key] = item
     return recipe, questions
