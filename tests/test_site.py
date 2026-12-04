@@ -450,7 +450,12 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(about_document.title, "About Iain Melchizedek | The Kind Galley")
         self.assertEqual(about_document.canonical, f"{BASE}/about-the-cook/")
         self.assertIn(("LivedHistory", "https://livedhistory.org/"), about_document.link_texts)
-        self.assertIn(("Author profile", "https://iainmelchizedek.link/"), about_document.link_texts)
+        self.assertIn(
+            "Should you want a galley of your own, I can help you set one up. Details are on the Recipe Site Setup.",
+            " ".join(" ".join(about_document.text).split()).replace(" .", "."),
+        )
+        self.assertIn(("Recipe Site Setup", "/the-kind-galley/recipe-site-setup/"), about_document.link_texts)
+        self.assertNotIn(("Author profile", "https://iainmelchizedek.link/"), about_document.link_texts)
         self.assertEqual(about.count('<meta name="description" content="Vegetarian recipes from Iain’s kitchen.">'), 1)
         self.assertIn("<em>koans, short stories, and creative pieces drawn from real encounters and lived experience</em>", about)
         self.assertEqual(len(about_document.images), 1)
