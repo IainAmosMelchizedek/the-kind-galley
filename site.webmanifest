@@ -1,0 +1,21 @@
+{
+  "name": "The Kind Galley",
+  "short_name": "Kind Galley",
+  "start_url": "/the-kind-galley/",
+  "scope": "/the-kind-galley/",
+  "display": "browser",
+  "background_color": "#faf6ee",
+  "theme_color": "#182b35",
+  "icons": [
+    {
+      "src": "/the-kind-galley/assets/favicon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/the-kind-galley/assets/favicon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

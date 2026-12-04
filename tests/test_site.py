@@ -23,6 +23,9 @@ class Document(HTMLParser):
         self.title = ""
         self.in_title = False
         self.links = []
+        self.in_head = False
+        self.head_links = []
+        self.head_meta = []
         self.images = []
         self.card_images = {}
         self.current_link = None
@@ -41,6 +44,12 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "head":
+            self.in_head = True
+        if self.in_head and tag == "link":
+            self.head_links.append(attrs)
+        if self.in_head and tag == "meta":
+            self.head_meta.append(attrs)
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical = attrs.get("href")
         if tag == "title":
@@ -65,6 +74,8 @@ class Document(HTMLParser):
             self.item = ""
 
     def handle_endtag(self, tag):
+        if tag == "head":
+            self.in_head = False
         if tag == "script":
             self.in_json = False
         if tag == "title":
@@ -97,6 +108,46 @@ class Document(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_favicons_and_manifest_on_every_page(self):
+        prefix = "/the-kind-galley/"
+        expected_links = [
+            {"rel": "icon", "href": prefix + "assets/favicon/favicon.ico", "sizes": "48x48"},
+            {"rel": "icon", "type": "image/svg+xml", "href": prefix + "assets/favicon/favicon.svg"},
+            {"rel": "icon", "type": "image/png", "sizes": "32x32",
+             "href": prefix + "assets/favicon/favicon-32.png"},
+            {"rel": "icon", "type": "image/png", "sizes": "16x16",
+             "href": prefix + "assets/favicon/favicon-16.png"},
+            {"rel": "apple-touch-icon", "sizes": "180x180",
+             "href": prefix + "assets/favicon/apple-touch-icon.png"},
+            {"rel": "manifest", "href": prefix + "site.webmanifest"},
+        ]
+        pages = [path for path in SITE.rglob("*.html") if path.name != GOOGLE_FILENAME]
+        self.assertTrue(pages)
+        for page in pages:
+            with self.subTest(page=str(page)):
+                document = Document(page)
+                for link in expected_links:
+                    self.assertIn(link, document.head_links, str(page))
+                    self.assertTrue((SITE / link["href"].removeprefix(prefix)).is_file(), link["href"])
+                self.assertIn({"name": "theme-color", "content": "#182b35"}, document.head_meta)
+
+        manifest = json.loads((SITE / "site.webmanifest").read_text())
+        self.assertEqual(manifest, {
+            "name": "The Kind Galley",
+            "short_name": "Kind Galley",
+            "start_url": prefix,
+            "scope": prefix,
+            "display": "browser",
+            "background_color": "#faf6ee",
+            "theme_color": "#182b35",
+            "icons": [
+                {"src": prefix + "assets/favicon/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                {"src": prefix + "assets/favicon/icon-512.png", "sizes": "512x512", "type": "image/png"},
+            ],
+        })
+        for icon in manifest["icons"]:
+            self.assertTrue((SITE / icon["src"].removeprefix(prefix)).is_file(), icon["src"])
+
     def test_all_rendered_pages_use_content_versioned_stylesheet(self):
         css = Path("assets/style.css").read_bytes()
         self.assertEqual((SITE / "assets" / "style.css").read_bytes(), css)
