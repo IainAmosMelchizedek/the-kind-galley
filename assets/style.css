@@ -19,13 +19,17 @@ a:focus-visible, input:focus-visible { outline: .2rem solid var(--copper); outli
 .container { width: min(100% - 2 * var(--space), var(--width)); margin-inline: auto; }
 .skip-link { position: absolute; top: -10rem; left: 1rem; background: var(--cream); padding: .5rem; z-index: 3; }
 .skip-link:focus { top: 1rem; }
-.site-header { background: var(--navy); color: var(--cream); }
+.site-header { --logo-height: 64px; background: var(--navy); color: var(--cream); }
 .header-inner, .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.25rem; }
 .brand { min-width: 0; }
-.site-logo img { display: block; height: 64px; width: auto; }
+.site-logo img { display: block; height: var(--logo-height); width: auto; }
 .footer-name { font-family: Georgia, serif; font-size: 1.5rem; font-weight: 700; text-decoration: none; }
-.site-byline { margin: 0; font-size: .9rem; }
+/* The name's T starts at x=195.86015625 in the 164-unit-high logo. */
+.site-byline { margin: 0 0 0 calc(var(--logo-height) * 195.86015625 / 164); font-size: .9rem; }
 .site-byline a { font-weight: 700; }
+.site-header nav a, .site-header .site-byline a { text-decoration: none; }
+.site-header nav a:hover, .site-header nav a:focus-visible,
+.site-header .site-byline a:hover, .site-header .site-byline a:focus-visible { text-decoration: underline; }
 nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 main { min-height: 55vh; padding-bottom: 5rem; }
 h1, h2, h3, p { margin-top: 0; }
@@ -83,7 +87,7 @@ input { font: inherit; padding: .7rem; width: 100%; border: 1px solid var(--navy
   .recipe-body { font-size: 1.15rem; }
 }
 @media (max-width: 639px) {
-  .site-logo img { height: 44px; }
+  .site-header { --logo-height: 44px; }
 }
 @media (max-width: 40rem) {
   .hero {
