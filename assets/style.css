@@ -73,6 +73,65 @@ h3 { font-size: 1.3rem; }
 .search-control { margin: 1.5rem 0; max-width: var(--reading-width); }
 label { display: block; font-weight: 700; margin-bottom: .4rem; }
 input { font: inherit; padding: .7rem; width: 100%; border: 1px solid var(--navy); background: white; }
+.analytics-choice { max-width: var(--reading-width); margin-block: 1.5rem; }
+.analytics-toggle-control { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.analytics-toggle-label { margin: 0; }
+.analytics-switch {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 3.25rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 2px solid var(--navy);
+  border-radius: 2rem;
+  background: #aebdb9;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+.analytics-switch::before {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: .15rem;
+  border-radius: 50%;
+  background: white;
+  content: "";
+  transition: transform .15s ease;
+}
+.analytics-switch:checked { background: var(--copper); }
+.analytics-switch:checked::before { transform: translateX(1.35rem); }
+.analytics-switch:disabled { cursor: not-allowed; opacity: .7; }
+.analytics-status { margin: .6rem 0 0; color: var(--muted); font-size: .95rem; }
+.analytics-notice {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  border-top: .2rem solid var(--copper);
+  background: var(--sea-glass);
+  color: var(--navy);
+  box-shadow: 0 -.3rem 1rem rgb(24 43 53 / 12%);
+}
+.analytics-notice-inner {
+  display: flex;
+  width: min(100% - 2 * var(--space), var(--width));
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  margin-inline: auto;
+  padding-block: .8rem;
+}
+.analytics-notice p { margin: 0; font-size: .95rem; }
+.analytics-notice button {
+  flex: 0 0 auto;
+  border: 1px solid var(--navy);
+  background: var(--navy);
+  color: var(--cream);
+  padding: .45rem .8rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.analytics-notice button:focus-visible { outline: .2rem solid var(--copper); outline-offset: .2rem; }
 .recipe-meta { font-weight: 650; }
 .equipment-note { margin: .5rem 0 1rem; color: var(--muted); font-size: .95em; }
 .recipe-image { max-width: 100%; height: auto; }
@@ -98,6 +157,7 @@ input { font: inherit; padding: .7rem; width: 100%; border: 1px solid var(--navy
   .site-header { --logo-height: 44px; }
 }
 @media (max-width: 40rem) {
+  .analytics-notice-inner { align-items: start; }
   .hero {
     background-image:
       linear-gradient(to right, rgb(250 246 238 / 98%) 0%, rgb(250 246 238 / 94%) 68%,

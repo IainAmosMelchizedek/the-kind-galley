@@ -8,6 +8,13 @@
       {{ content }}
     </main>
     {% include footer.html %}
+    <aside id="analytics-notice" class="analytics-notice" role="status" aria-live="polite" hidden>
+      <div class="analytics-notice-inner">
+        <p>This site uses analytics to see which recipes get read. You can turn it off on the Privacy page, linked in the footer.</p>
+        <button id="analytics-notice-dismiss" type="button">Got it</button>
+      </div>
+    </aside>
     <script src="{{ '/assets/search.js' | relative_url }}" defer></script>
+    <script src="{{ '/assets/analytics.js' | relative_url }}" defer></script>
   </body>
 </html>

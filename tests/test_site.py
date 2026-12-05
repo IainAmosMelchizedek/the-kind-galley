@@ -237,6 +237,7 @@ class SiteTests(unittest.TestCase):
             "/recipes/smoky-butternut-squash-soup/",
             "/recipes/zucchini-mushroom-feta-quiche/",
             "/disclaimer/",
+            "/privacy/",
             "/about-the-cook/",
             "/recipe-site-setup/",
         }
@@ -250,9 +251,14 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(document.canonical, url)
             for link in ("/the-kind-galley/", "/the-kind-galley/recipes/",
                          "/the-kind-galley/about-the-cook/", "/the-kind-galley/recipe-site-setup/",
-                         "/the-kind-galley/disclaimer/",
+                         "/the-kind-galley/disclaimer/", "/the-kind-galley/privacy/",
                          "/the-kind-galley/sitemap.xml"):
                 self.assertIn(link, document.links)
+            self.assertEqual(document.links.count("/the-kind-galley/privacy/"), 1)
+            self.assertIn(
+                ("Privacy", "/the-kind-galley/privacy/"),
+                document.nav_links["Footer navigation"],
+            )
             self.assertEqual(
                 document.nav_links["Main navigation"],
                 [("Home", "/the-kind-galley/"),
@@ -606,6 +612,8 @@ class SiteTests(unittest.TestCase):
             with self.subTest(page=str(page)):
                 text = page.read_text()
                 parsed = Document(text)
+                if page.name != GOOGLE_FILENAME:
+                    self.assertEqual(parsed.hrefs.count("/the-kind-galley/privacy/"), 1)
                 for href in parsed.hrefs:
                     self.assertNotIn("utm_source", unquote(href).casefold())
                 if page.name != GOOGLE_FILENAME:
@@ -689,7 +697,33 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn("price", setup.casefold())
         footer_nav = Document(homepage).nav_links["Footer navigation"]
         self.assertIn(("Disclaimer", "/the-kind-galley/disclaimer/"), footer_nav)
+        self.assertIn(("Privacy", "/the-kind-galley/privacy/"), footer_nav)
         self.assertNotIn(("About the Cook", "/the-kind-galley/about-the-cook/"), footer_nav)
+        privacy = (SITE / "privacy" / "index.html").read_text()
+        privacy_document = Document(privacy)
+        privacy_text = " ".join(" ".join(privacy_document.text).split()).replace(" .", ".")
+        self.assertIn("<h1>Privacy</h1>", privacy)
+        self.assertEqual(
+            [href for text, href in privacy_document.link_texts if text in (
+                "Google Privacy Policy", "Microsoft Privacy Statement"
+            )],
+            ["https://policies.google.com/privacy", "https://privacy.microsoft.com/privacystatement"],
+        )
+        for paragraph in [
+            "The Kind Galley is a recipe site. It has no accounts, no comments and nothing to sign up for. It does measure how the site is used.",
+            "When you visit, Google Analytics and Microsoft Clarity may record how you use the site: pages viewed, how you arrived, approximate location (such as city or region), device and browser type, and on-page activity such as scrolling and clicks. Clarity may also record session replays, with text you type and other sensitive content masked by default. These services use cookies or similar technologies.",
+            "To understand which recipes people read and how the site can be improved.",
+            "Google and Microsoft process this data under their own privacy policies: Google Privacy Policy and Microsoft Privacy Statement. GitHub, which hosts the site, may keep standard server logs.",
+            "You can turn analytics off for this site with the switch below. Your choice is saved in your browser; if you clear your browser data, you may need to set it again. If your browser sends a Global Privacy Control signal, analytics stay off automatically.",
+            "If you email kindgalley@gmail.com, your message and address are used to read and reply to it.",
+            "This page may be updated. The date below shows the current version.",
+            "Effective December 4, 2026.",
+        ]:
+            self.assertIn(paragraph, privacy_text)
+        self.assertIn("Analytics on this site", privacy)
+        self.assertIn('role="switch"', privacy)
+        for heading in ("What is collected", "Why", "Who processes it", "Your choices", "Email", "Changes"):
+            self.assertIn(f">{heading}</h2>", privacy)
 
     def test_about_cook_paragraphs_are_inserted_without_changing_existing_copy(self):
         source = Path("about-the-cook.md").read_text().split("---", 2)[2].strip().split("\n\n")

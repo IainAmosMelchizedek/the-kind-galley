@@ -36,7 +36,7 @@ jobs:
           bundle exec jekyll build
           bundle exec ruby scripts/verify_google.rb
           python3 -m unittest discover -s tests -v
-          node --test tests/search.test.cjs
+          node --test tests/*.test.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
