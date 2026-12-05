@@ -1,7 +1,7 @@
 require "yaml"
 require "set"
 
-allowed_collections = ["Quiches", "Soups & Stews", "Indian-Inspired", "Beyond the Pot"]
+allowed_collections = ["Quiches", "Soups & Stews", "Indian-Inspired", "Bowls", "Beyond the Pot"]
 permalinks = Set.new
 errors = []
 Dir.glob("_recipes/*.md").sort.each do |path|

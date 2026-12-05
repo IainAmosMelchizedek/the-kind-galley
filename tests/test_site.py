@@ -138,6 +138,63 @@ class Document(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_smoky_black_bean_bowl_preserves_recipe_and_search_content(self):
+        slug = "smoky-black-bean-zucchini-bowl"
+        title = "Smoky Black Bean and Zucchini Bowls with Fried Eggs and Avocado"
+        description = ("Smoky black beans and two kinds of zucchini cook down with fresh tomato "
+                       "in the Instant Pot, then go over jasmine rice with a fried egg and mashed "
+                       "avocado. It comes together while the rice cooks.")
+        ingredients = [
+            "Oil, as needed for sautéing and frying",
+            "½ green zucchini, diced",
+            "½ yellow zucchini, diced",
+            "1 small yellow onion, diced",
+            "1 red bell pepper, diced",
+            "½ jalapeño, finely diced",
+            "1 can black beans, drained and rinsed",
+            "1 large fresh tomato, chopped",
+            "1 tablespoon smoked paprika",
+            "½ tablespoon ground cumin",
+            "Salt, to taste",
+            "Jasmine rice, cooked, for serving",
+            "2 eggs",
+            "1 avocado",
+            "Green pepper, finely chopped, to taste",
+        ]
+        directions = [
+            "Start cooking the jasmine rice according to the package instructions.",
+            "Set the Instant Pot to Sauté and add enough oil to lightly coat the bottom. Add the yellow onion, red bell pepper, jalapeño, and both zucchini varieties. Cook, stirring occasionally, until the vegetables soften and begin to brown.",
+            "Stir in the smoked paprika, cumin, and salt. Cook for about 30 seconds, stirring, then add the black beans and chopped fresh tomato.",
+            "Continue cooking on Sauté, stirring occasionally, until the beans are heated through and the tomato softens into the filling. If the mixture starts sticking, add a small splash of water. Taste and adjust the salt.",
+            "While the filling cooks, heat a little oil in a separate skillet and fry the two eggs to your preferred doneness.",
+            "Mash the avocado in a small bowl. Stir in the finely chopped green pepper and season with salt to taste.",
+            "Spoon jasmine rice into serving bowls. Add the smoky bean and vegetable filling, place a fried egg on top, and finish with the mashed avocado mixture.",
+        ]
+        recipe_html = (SITE / "recipes" / slug / "index.html").read_text()
+        document = Document(recipe_html)
+        schema = json.loads(document.json)
+        self.assertIn(f"<h1>{title}</h1>", recipe_html)
+        self.assertIn(f'<p class="recipe-description">{description}</p>', recipe_html)
+        self.assertLess(recipe_html.index(f"<h1>{title}</h1>"), recipe_html.index(description))
+        self.assertNotIn('class="equipment-note"', recipe_html)
+        self.assertNotIn("<strong>", recipe_html)
+        self.assertNotIn("recipeYield", schema)
+        self.assertNotIn("totalTime", schema)
+        self.assertEqual(document.lists["ingredient-list"], ingredients)
+        self.assertEqual(document.lists["direction-list"], directions)
+        self.assertEqual(schema["description"], description)
+        self.assertEqual(schema["recipeIngredient"], ingredients)
+        self.assertEqual([step["text"] for step in schema["recipeInstructions"]], directions)
+        self.assertIn(("Tell me how it went", "mailto:kindgalley@gmail.com?subject=" +
+                       quote("The Kind Galley: " + title, safe="")), document.link_texts)
+        image = SITE / "images" / "web" / f"{slug}.png.webp"
+        self.assertLess(image.stat().st_size, 400_000)
+        with Image.open(image) as photo:
+            self.assertEqual(photo.format, "WEBP")
+        search_html = (SITE / "recipes" / "index.html").read_text()
+        self.assertIn('data-search="smoky black bean and zucchini bowls with fried eggs and avocado ', search_html)
+        self.assertIn("1 can black beans, drained and rinsed", search_html)
+
     def test_wonton_soup_renders_grouped_ingredients_and_searches_them(self):
         recipe_path = SITE / "recipes" / "vegetable-wonton-soup" / "index.html"
         recipe_html = recipe_path.read_text()
@@ -304,7 +361,8 @@ class SiteTests(unittest.TestCase):
 
     def test_recipe_json_matches_visible_content_and_collection_membership(self):
         collection_paths = {"Quiches": "quiches", "Soups & Stews": "soups-and-stews",
-                            "Indian-Inspired": "indian-inspired", "Beyond the Pot": "beyond-the-pot"}
+                            "Indian-Inspired": "indian-inspired", "Bowls": "bowls",
+                            "Beyond the Pot": "beyond-the-pot"}
         for path in Path("_recipes").glob("*.md"):
             source = subprocess.check_output(
                 ["ruby", "-ryaml", "-rjson", "-e",
@@ -361,6 +419,7 @@ class SiteTests(unittest.TestCase):
             "Quiches": "quiches",
             "Soups & Stews": "soups-and-stews",
             "Indian-Inspired": "indian-inspired",
+            "Bowls": "bowls",
             "Beyond the Pot": "beyond-the-pot",
         }
         expected = {slug: set() for slug in collection_paths.values()}
@@ -405,6 +464,14 @@ class SiteTests(unittest.TestCase):
         )
         recipes_page = SITE / "recipes" / "index.html"
         self.assertIn("Beyond the Pot", recipes_page.read_text())
+        recipes_document = Document(recipes_page)
+        bowls_route = "/the-kind-galley/collections/bowls/"
+        self.assertIn(("Bowls →", bowls_route), recipes_document.link_texts)
+        self.assertLess(recipes_document.hrefs.index("/the-kind-galley/collections/indian-inspired/"),
+                        recipes_document.hrefs.index(bowls_route))
+        self.assertIn("Built in layers, eaten from one bowl.",
+                      " ".join(Document(SITE / "collections" / "bowls" / "index.html").text))
+        self.assertIn(BASE + "/collections/bowls/", sitemap_urls)
         for path in SITE.rglob("*.html"):
             with self.subTest(page=str(path)):
                 text = path.read_text()
@@ -580,9 +647,10 @@ class SiteTests(unittest.TestCase):
         self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), homepage_document.link_texts)
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
-        self.assertEqual(search_page.count('class="recipe-card"'), 7)
+        self.assertEqual(search_page.count('class="recipe-card"'), 8)
         search_html = html.unescape(search_page)
-        for title in ("Vegetable Wonton Soup with Ginger and Dry Sherry",
+        for title in ("Smoky Black Bean and Zucchini Bowls with Fried Eggs and Avocado",
+                      "Vegetable Wonton Soup with Ginger and Dry Sherry",
                       "Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
                       "Smoky Butternut Squash Soup",
                       "Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill",

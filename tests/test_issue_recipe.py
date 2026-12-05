@@ -51,6 +51,14 @@ class IssueRecipeTests(unittest.TestCase):
         self.assertEqual(recipe["collections"], ["Beyond the Pot"])
         self.assertEqual(recipe["equipment"], "Made in the oven, not the Instant Pot.")
 
+    def test_bowls_is_a_valid_collection(self):
+        data = {"Recipe title": "Bowl", "Ingredients": "- 1 cup beans",
+                "Directions": "1. Heat the beans.", "Collections": "- [x] Bowls",
+                "Publication confirmation": "- [x] " + module.CONFIRMATION}
+        recipe, questions = module.make_recipe(data, 11)
+        self.assertEqual(questions, [])
+        self.assertEqual(recipe["collections"], ["Bowls"])
+
 
 if __name__ == "__main__":
     unittest.main()

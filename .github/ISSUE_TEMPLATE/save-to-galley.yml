@@ -31,6 +31,7 @@ body:
         - label: Quiches
         - label: Soups & Stews
         - label: Indian-Inspired
+        - label: Bowls
         - label: Beyond the Pot
   - type: input
     id: equipment

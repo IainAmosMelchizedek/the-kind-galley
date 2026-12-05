@@ -9,7 +9,7 @@ photos. Keep each recipe's permalink stable and validate before committing to
 
 ## Adding a recipe
 When the user gives a recipe to publish:
-1. Work from the latest main. Create one file in _recipes/ using docs/recipe-template.md and the conventions of existing recipes. Use the image the user names in images/, preserving its filename exactly. Add the recipe to any applicable collection the user names (Quiches, Soups & Stews, Indian-Inspired, or Beyond the Pot). Omit fields the user did not supply. Preserve the user's title, ingredients and directions exactly.
+1. Work from the latest main. Create one file in _recipes/ using docs/recipe-template.md and the conventions of existing recipes. Use the image the user names in images/, preserving its filename exactly. Add the recipe to any applicable collection the user names (Quiches, Soups & Stews, Indian-Inspired, Bowls, or Beyond the Pot). Omit fields the user did not supply. Preserve the user's title, ingredients and directions exactly.
 2. Nearly all recipes are made in the Instant Pot (pressure or slow-cook setting). If a recipe is not, put it in the Beyond the Pot collection unless the user names a different one, and set the equipment field to the line the user gives, or to 'Made in the <appliance>, not the Instant Pot.' if they don't.
 3. Every recipe page must end with the line 'Made this? Tell me how it went.', with 'Tell me how it went' linking to mailto:kindgalley@gmail.com and the subject pre-filled as 'The Kind Galley: <recipe title>'. It comes from the recipe layout; never remove or alter it, and confirm it appears on the new recipe's built page before committing.
 4. Run the existing build and regression checks.

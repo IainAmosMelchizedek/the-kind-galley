@@ -5,7 +5,7 @@ published: false
 title:
 permalink: /recipes/
 collections:
-  # Choose from Quiches, Soups & Stews, Indian-Inspired, and Beyond the Pot.
+  # Choose from Quiches, Soups & Stews, Indian-Inspired, Bowls, and Beyond the Pot.
   -
 image:
 image_alt:

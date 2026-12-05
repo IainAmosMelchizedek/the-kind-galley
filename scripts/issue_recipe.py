@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import urllib.request
 
-COLLECTIONS = {"Quiches", "Soups & Stews", "Indian-Inspired", "Beyond the Pot"}
+COLLECTIONS = {"Quiches", "Soups & Stews", "Indian-Inspired", "Bowls", "Beyond the Pot"}
 CONFIRMATION = "These ingredients, quantities, and directions describe what I cooked and are complete."
 
 
