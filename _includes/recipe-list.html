@@ -3,7 +3,8 @@
   {% for recipe in site.recipes %}
     {% if include.collection == nil or recipe.collections contains include.collection %}
       {% assign found = true %}
-      <li data-recipe data-search="{{ recipe.title | append: ' ' | append: recipe.ingredients | escape | downcase }}">
+      {% capture search_text %}{{ recipe.title }} {% if recipe.ingredient_groups %}{% assign grouped_ingredients = recipe.ingredient_groups | flatten_ingredients %}{{ grouped_ingredients | join: ' ' }}{% else %}{{ recipe.ingredients | join: ' ' }}{% endif %}{% endcapture %}
+      <li data-recipe data-search="{{ search_text | strip | escape | downcase }}">
         <a class="recipe-card" href="{{ recipe.url | relative_url }}">
           {% if recipe.image %}<img class="recipe-card-image" src="{{ recipe.image | web_image | relative_url | replace: ' ', '%20' }}" alt="{{ recipe.image_alt | escape }}">{% endif %}
           <span class="card-label">Recipe</span>

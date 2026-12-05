@@ -138,6 +138,41 @@ class Document(HTMLParser):
 
 
 class SiteTests(unittest.TestCase):
+    def test_wonton_soup_renders_grouped_ingredients_and_searches_them(self):
+        recipe_path = SITE / "recipes" / "vegetable-wonton-soup" / "index.html"
+        recipe_html = recipe_path.read_text()
+        document = Document(recipe_path)
+        structured_data = json.loads(document.json)
+        ingredients = document.lists["ingredient-list"]
+        directions = document.lists["direction-list"]
+
+        self.assertIn(
+            "<p class=\"recipe-description\">These wontons have a tender cabbage and carrot filling with sweet red bell pepper, green onions, and little bites of crisp water chestnut. Dry sherry goes into both the filling and the ginger broth.</p>",
+            recipe_html,
+        )
+        equipment_note = '<p class="equipment-note">Made on the stovetop, not the Instant Pot.</p>'
+        self.assertIn(equipment_note, recipe_html)
+        self.assertLess(recipe_html.index("</h1>"), recipe_html.index(equipment_note))
+        self.assertIn("<h3>For the wontons</h3>", recipe_html)
+        self.assertIn("<h3>For the broth</h3>", recipe_html)
+        self.assertEqual(len(ingredients), 17)
+        self.assertEqual(structured_data["recipeIngredient"], ingredients)
+        self.assertEqual(len(directions), 6)
+        self.assertEqual(directions[0].split(".")[0], "Cook the vegetables")
+        for label in (
+            "Cook the vegetables.",
+            "Finish and cool the filling.",
+            "Start the broth.",
+            "Fold the wontons.",
+            "Cook the wontons.",
+            "Add the sherry and serve.",
+        ):
+            self.assertIn(f"<strong>{label}</strong>", recipe_html)
+
+        search_html = (SITE / "recipes" / "index.html").read_text()
+        self.assertIn('data-search="vegetable wonton soup with ginger and dry sherry 24 square wonton wrappers', search_html)
+        self.assertIn("1 to 2 tablespoons dry sherry, to taste", search_html)
+
     def test_header_logo_and_byline_on_every_page(self):
         prefix = "/the-kind-galley/"
         logo = "assets/logo/kind-galley-header.svg"
@@ -545,9 +580,10 @@ class SiteTests(unittest.TestCase):
         self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), homepage_document.link_texts)
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
-        self.assertEqual(search_page.count('class="recipe-card"'), 6)
+        self.assertEqual(search_page.count('class="recipe-card"'), 7)
         search_html = html.unescape(search_page)
-        for title in ("Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
+        for title in ("Vegetable Wonton Soup with Ginger and Dry Sherry",
+                      "Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
                       "Smoky Butternut Squash Soup",
                       "Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill",
                       "Zucchini, Mushroom, and Feta Quiche",

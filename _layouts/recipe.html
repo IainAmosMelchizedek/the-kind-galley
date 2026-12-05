@@ -13,9 +13,18 @@ layout: default
   <div class="recipe-body">
     <section aria-labelledby="ingredients">
       <h2 id="ingredients">Ingredients</h2>
-      <ul class="ingredient-list">
-        {% for ingredient in page.ingredients %}<li>{{ ingredient | escape }}</li>{% endfor %}
-      </ul>
+      {% if page.ingredient_groups %}
+        {% for group in page.ingredient_groups %}
+          <h3>{{ group.heading | escape }}</h3>
+          <ul class="ingredient-list">
+            {% for ingredient in group.ingredients %}<li>{{ ingredient | escape }}</li>{% endfor %}
+          </ul>
+        {% endfor %}
+      {% else %}
+        <ul class="ingredient-list">
+          {% for ingredient in page.ingredients %}<li>{{ ingredient | escape }}</li>{% endfor %}
+        </ul>
+      {% endif %}
     </section>
     <section aria-labelledby="directions">
       <h2 id="directions">Directions</h2>
@@ -44,7 +53,7 @@ layout: default
       "url": {{ '/about-the-cook/' | absolute_url | jsonify }}, "sameAs": ["https://iainmelchizedek.link/", "https://livedhistory.org/", "https://livedhistory.org/about/"]},
     {% if page.summary %}"description": {{ page.summary | jsonify }},{% endif %}
     {% if page.yield %}"recipeYield": {{ page.yield | jsonify }},{% endif %}
-    "recipeIngredient": {{ page.ingredients | jsonify }},
+    "recipeIngredient": {% if page.ingredient_groups %}{{ page.ingredient_groups | flatten_ingredients | jsonify }}{% else %}{{ page.ingredients | jsonify }}{% endif %},
     "recipeInstructions": [
       {% for direction in page.directions %}{"@type": "HowToStep", "text": {{ direction | markdownify | strip_html | strip_newlines | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}
     ]{% if page.image %},

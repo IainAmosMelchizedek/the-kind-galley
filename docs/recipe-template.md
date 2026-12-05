@@ -5,13 +5,18 @@ published: false
 title:
 permalink: /recipes/
 collections:
-  # Choose from Quiches, Soups & Stews, and Indian-Inspired.
+  # Choose from Quiches, Soups & Stews, Indian-Inspired, and Beyond the Pot.
   -
 image:
 image_alt:
 yield:
 ingredients:
   -
+# Use ingredient_groups instead of ingredients when the list needs subheadings:
+# ingredient_groups:
+#   - heading: For the filling
+#     ingredients:
+#       -
 directions:
   -
 notes:

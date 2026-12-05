@@ -30,10 +30,37 @@ Dir.glob("_recipes/*.md").sort.each do |path|
   if recipe.key?("equipment")
     errors << "#{path}: equipment must be a nonempty string when supplied" unless recipe["equipment"].is_a?(String) && !recipe["equipment"].strip.empty?
   end
-  %w[ingredients directions collections].each do |field|
+  %w[directions collections].each do |field|
     value = recipe[field]
     unless value.is_a?(Array) && !value.empty? && value.all? { |item| item.is_a?(String) && !item.strip.empty? }
       errors << "#{path}: #{field} must be a nonempty list of nonempty strings"
+    end
+  end
+  if recipe.key?("ingredient_groups")
+    groups = recipe["ingredient_groups"]
+    if recipe.key?("ingredients")
+      errors << "#{path}: use either ingredients or ingredient_groups, not both"
+    end
+    unless groups.is_a?(Array) && !groups.empty?
+      errors << "#{path}: ingredient_groups must be a nonempty list"
+    else
+      groups.each_with_index do |group, index|
+        unless group.is_a?(Hash) && group["heading"].is_a?(String) && !group["heading"].strip.empty?
+          errors << "#{path}: ingredient_groups[#{index}] must have a nonempty heading"
+          next
+        end
+        ingredients = group["ingredients"]
+        unless ingredients.is_a?(Array) && !ingredients.empty? &&
+               ingredients.all? { |item| item.is_a?(String) && !item.strip.empty? }
+          errors << "#{path}: ingredient_groups[#{index}].ingredients must be a nonempty list of nonempty strings"
+        end
+      end
+    end
+  else
+    ingredients = recipe["ingredients"]
+    unless ingredients.is_a?(Array) && !ingredients.empty? &&
+           ingredients.all? { |item| item.is_a?(String) && !item.strip.empty? }
+      errors << "#{path}: ingredients must be a nonempty list of nonempty strings"
     end
   end
   if recipe["collections"].is_a?(Array)
