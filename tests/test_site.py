@@ -263,7 +263,7 @@ class SiteTests(unittest.TestCase):
 
     def test_recipe_json_matches_visible_content_and_collection_membership(self):
         collection_paths = {"Quiches": "quiches", "Soups & Stews": "soups-and-stews",
-                            "Indian-Inspired": "indian-inspired"}
+                            "Indian-Inspired": "indian-inspired", "Beyond the Pot": "beyond-the-pot"}
         for path in Path("_recipes").glob("*.md"):
             source = subprocess.check_output(
                 ["ruby", "-ryaml", "-rjson", "-e",
@@ -320,6 +320,7 @@ class SiteTests(unittest.TestCase):
             "Quiches": "quiches",
             "Soups & Stews": "soups-and-stews",
             "Indian-Inspired": "indian-inspired",
+            "Beyond the Pot": "beyond-the-pot",
         }
         expected = {slug: set() for slug in collection_paths.values()}
         for path in Path("_recipes").glob("*.md"):
@@ -347,22 +348,30 @@ class SiteTests(unittest.TestCase):
 
         self.assertFalse((SITE / "collections" / "pressure-cooker").exists())
         self.assertFalse((SITE / "pressure.html").exists())
-        self.assertFalse((SITE / "collections" / "beyond-the-pot").exists())
+        self.assertIn(
+            "/the-kind-galley/recipes/crispy-roasted-sweet-potato-and-black-bean-enchiladas/",
+            expected["beyond-the-pot"],
+        )
+        self.assertTrue((SITE / "collections" / "beyond-the-pot" / "index.html").is_file())
         sitemap = ET.parse(SITE / "sitemap.xml")
         sitemap_urls = [
             node.text for node in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
         ]
         self.assertFalse(any("pressure-cooker" in url for url in sitemap_urls))
-        self.assertFalse(any("beyond-the-pot" in url for url in sitemap_urls))
+        self.assertIn(
+            "https://iainamosmelchizedek.github.io/the-kind-galley/collections/beyond-the-pot/",
+            sitemap_urls,
+        )
         recipes_page = SITE / "recipes" / "index.html"
-        self.assertNotIn("Beyond the Pot", recipes_page.read_text())
+        self.assertIn("Beyond the Pot", recipes_page.read_text())
         for path in SITE.rglob("*.html"):
             with self.subTest(page=str(path)):
                 text = path.read_text()
                 document = Document(text)
                 self.assertNotIn("Pressure Cooker", text)
                 self.assertFalse(any("pressure-cooker" in unquote(href) for href in document.hrefs))
-                self.assertFalse(any("beyond-the-pot" in unquote(href) for href in document.hrefs))
+                if path == recipes_page:
+                    self.assertIn("/the-kind-galley/collections/beyond-the-pot/", document.hrefs)
 
     def test_beyond_the_pot_builds_collection_page_card_and_sitemap_when_populated(self):
         repository = Path(__file__).resolve().parents[1]
@@ -530,13 +539,14 @@ class SiteTests(unittest.TestCase):
         self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), homepage_document.link_texts)
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
-        self.assertEqual(search_page.count('class="recipe-card"'), 5)
+        self.assertEqual(search_page.count('class="recipe-card"'), 6)
         search_html = html.unescape(search_page)
         for title in ("Roasted Sweet Potato, Mushroom, and Goat Cheese Quiche",
                       "Smoky Butternut Squash Soup",
                       "Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill",
                       "Zucchini, Mushroom, and Feta Quiche",
-                      "Creamy Ginger Red Lentil Soup with Gala Apple"):
+                      "Creamy Ginger Red Lentil Soup with Gala Apple",
+                      "Crispy Roasted Sweet Potato and Black Bean Enchiladas"):
             self.assertIn(title, search_html)
         self.assertNotIn(GOOGLE_FILENAME, search_page)
 
