@@ -28,4 +28,6 @@ An appetite will suffice.
 
 I also publish [LivedHistory](https://livedhistory.org/), where I share *koans, short stories, and creative pieces drawn from real encounters and lived experience*.
 
+Away from the pot, I keep a daily practice of breath and meditation, and I record it in the [Yoga Sadhana Tracker](https://iainamosmelchizedek.github.io/yoga-sadhana-tracker-v2/), an app I designed to hold it.
+
 Should you want a galley of your own, I can help you set one up. Details are on the [Recipe Site Setup]({{ '/recipe-site-setup/' | relative_url }}).
