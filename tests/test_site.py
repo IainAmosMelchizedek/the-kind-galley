@@ -647,7 +647,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn(("Iain Melchizedek", "/the-kind-galley/about-the-cook/"), homepage_document.link_texts)
         search_page = (SITE / "recipes" / "index.html").read_text()
         self.assertIn('for="recipe-search">Search recipes and ingredients', search_page)
-        self.assertEqual(search_page.count('class="recipe-card"'), 8)
+        self.assertEqual(search_page.count('class="recipe-card"'), 9)
         search_html = html.unescape(search_page)
         for title in ("Smoky Black Bean and Zucchini Bowls with Fried Eggs and Avocado",
                       "Vegetable Wonton Soup with Ginger and Dry Sherry",
@@ -656,9 +656,91 @@ class SiteTests(unittest.TestCase):
                       "Sweet Potato, Cauliflower & White Bean Stew with Fresh Dill",
                       "Zucchini, Mushroom, and Feta Quiche",
                       "Creamy Ginger Red Lentil Soup with Gala Apple",
-                      "Crispy Roasted Sweet Potato and Black Bean Enchiladas"):
+                      "Crispy Roasted Sweet Potato and Black Bean Enchiladas",
+                      "Instant Pot Green Lentil Masala with Carrots and Peppers"):
             self.assertIn(title, search_html)
         self.assertNotIn(GOOGLE_FILENAME, search_page)
+
+    def test_green_lentil_masala_renders_exact_recipe_and_discovery_content(self):
+        slug = "instant-pot-green-lentil-masala-with-carrots-and-peppers"
+        title = "Instant Pot Green Lentil Masala with Carrots and Peppers"
+        description = (
+            "This vegetarian, Indian-inspired masala serves 4 over jasmine rice. The carrots cook "
+            "with the lentils until tender, while the red, orange, and yellow peppers are browned "
+            "separately so they keep a little bite."
+        )
+        ingredients = [
+            "1 cup dry whole green lentils, rinsed",
+            "2 medium carrots, cut into ½-inch chunks",
+            "½ red bell pepper, ½ orange bell pepper, and ½ yellow bell pepper, cut into bite-size pieces",
+            "1 medium onion, finely diced",
+            "1 large ripe tomato, finely chopped, with its juices",
+            "4 garlic cloves, minced",
+            "1 tablespoon finely grated fresh ginger",
+            "½ to 1 serrano pepper, finely chopped, optional for heat",
+            "2 tablespoons ghee or neutral oil, divided",
+            "1 teaspoon cumin seeds or ground cumin",
+            "1½ teaspoons ground coriander",
+            "½ teaspoon ground turmeric",
+            "¾ teaspoon fine salt, plus more to taste",
+            "2½ cups water",
+            "1 teaspoon garam masala",
+            "½ lemon, for squeezing",
+            "Chopped fresh cilantro, optional",
+            "Cooked jasmine rice, for serving",
+        ]
+        directions = [
+            "Brown the bell peppers. Set the Instant Pot to Sauté and heat 1 tablespoon of the ghee or oil. Add the bell peppers and cook for 4–5 minutes, stirring occasionally, until lightly browned at the edges and still firm in the center. Transfer them to a bowl.",
+            "Cook the onion and aromatics. Add the remaining tablespoon of ghee or oil. If using cumin seeds, stir them into the hot oil for about 20 seconds, until fragrant. Add the onion and cook for 5–7 minutes, stirring occasionally, until golden at the edges. Stir in the garlic, ginger, and optional serrano. Cook for 30 seconds.",
+            "Build the tomato masala. Stir in the coriander, turmeric, and ground cumin if you're using it in place of seeds. Immediately add the tomato and its juices. Cook for 3–4 minutes, stirring and pressing the tomato against the side of the pot until it breaks down.",
+            "Pressure-cook the lentils and carrots. Pour in the water and scrape up any browned bits from the bottom of the pot. Stir in the green lentils, carrots, and salt. Press Cancel, close the lid, and set the valve to Sealing. Cook on High Pressure for 10 minutes. Let the pressure release naturally for 10 minutes, then release the remaining pressure.",
+            "Finish the masala. Taste a lentil. If the center is still firm, simmer on Sauté until tender, adding a splash of water if needed. Mash a spoonful of lentils and a few carrot pieces against the side of the pot, then stir them back in to thicken the sauce. Fold in the browned peppers and garam masala. Simmer for 2 minutes.",
+            "Add lemon and serve. Turn off the heat and stir in 2 teaspoons of lemon juice. Taste and add more lemon or salt to your liking. Spoon the masala over warm jasmine rice and finish with cilantro if you have it.",
+        ]
+        recipe_path = SITE / "recipes" / slug / "index.html"
+        recipe_html = recipe_path.read_text()
+        document = Document(recipe_html)
+        schema = json.loads(document.json)
+        self.assertIn(f"<h1>{title}</h1>", recipe_html)
+        self.assertIn(f'<p class="recipe-description">{description}</p>', recipe_html)
+        self.assertLess(recipe_html.index(f"<h1>{title}</h1>"), recipe_html.index(description))
+        self.assertNotIn('class="equipment-note"', recipe_html)
+        self.assertEqual(document.lists["ingredient-list"], ingredients)
+        self.assertEqual(document.lists["direction-list"], directions)
+        self.assertEqual(schema["name"], title)
+        self.assertEqual(schema["description"], description)
+        self.assertEqual(schema["recipeYield"], "4 servings")
+        self.assertNotIn("totalTime", schema)
+        self.assertEqual(schema["recipeIngredient"], ingredients)
+        self.assertEqual([step["text"] for step in schema["recipeInstructions"]], directions)
+        for label in (
+            "Brown the bell peppers.",
+            "Cook the onion and aromatics.",
+            "Build the tomato masala.",
+            "Pressure-cook the lentils and carrots.",
+            "Finish the masala.",
+            "Add lemon and serve.",
+        ):
+            self.assertIn(f"<strong>{label}</strong>", recipe_html)
+        self.assertIn(
+            ("Tell me how it went", "mailto:kindgalley@gmail.com?subject=" + quote("The Kind Galley: " + title, safe="")),
+            document.link_texts,
+        )
+        self.assertEqual(
+            document.images[0]["src"],
+            "/the-kind-galley/images/web/green-lentil-masala.png.webp",
+        )
+        web_image = SITE / "images" / "web" / "green-lentil-masala.png.webp"
+        self.assertLess(web_image.stat().st_size, 400_000)
+        with Image.open(web_image) as photo:
+            self.assertEqual(photo.format, "WEBP")
+
+        recipe_href = f"/the-kind-galley/recipes/{slug}/"
+        indian_collection = Document(SITE / "collections" / "indian-inspired" / "index.html")
+        self.assertTrue(any(title in text and href == recipe_href for text, href in indian_collection.link_texts))
+        search_html = (SITE / "recipes" / "index.html").read_text()
+        self.assertIn(f'href="{recipe_href}"', search_html)
+        self.assertIn('data-search="instant pot green lentil masala with carrots and peppers', search_html)
 
     def test_homepage_photographic_cover_keeps_live_text_and_fallback(self):
         homepage = (SITE / "index.html").read_text()
